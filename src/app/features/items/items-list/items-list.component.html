@@ -1,0 +1,926 @@
+<div class="space-y-6 page-enter">
+
+ <!-- Notification Banner -->
+ @if (notification()) {
+ <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-center justify-between shadow-sm">
+ <div class="flex items-center gap-2">
+ <svg class="w-4 h-4 text-sky-800 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+ </svg>
+ <span>{{ notification() }}</span>
+ </div>
+ <button type="button" (click)="notification.set(null)" class="text-sky-700 hover:text-sky-900 font-bold ml-2">✕</button>
+ </div>
+ }
+
+ <!-- Page Header -->
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+ <div>
+ <h1 class="text-xl font-semibold text-slate-800">Artículos</h1>
+ <p class="text-sm text-slate-500 mt-0.5">Catálogo maestro de productos, componentes y materias primas</p>
+ </div>
+ @if (auth.can('ITEMS', 'CREATE')) {
+ <div class="flex items-center gap-3">
+ @if (productUsage(); as u) {
+ @if (isAtLimit(u)) {
+ <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+ <svg class="w-4 h-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+ </svg>
+ <span>Límite del plan alcanzado · {{ usageLabel(u) }} artículos</span>
+ <a routerLink="/organization" class="font-semibold underline text-sky-800 hover:text-sky-900 ml-1">Cambiar de plan</a>
+ </div>
+ }
+ }
+ <button
+ id="create-item-btn"
+ (click)="openCreateModal()"
+ [disabled]="isAtLimit(productUsage())"
+ [title]="isAtLimit(productUsage()) ? 'Ha alcanzado el límite de artículos de su plan' : 'Crear nuevo artículo'"
+ type="button"
+ class="flex items-center gap-2 lg-btn-primary text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm self-start sm:self-auto disabled:opacity-40 disabled:cursor-not-allowed">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+ </svg>
+ Nuevo artículo
+ </button>
+ </div>
+ }
+ </div>
+
+ <!-- Filters Bar -->
+ <div class="glass-card rounded-2xl p-4 space-y-3">
+ <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+ <!-- Search Input -->
+ <div class="md:col-span-1">
+ <label for="filter-search" class="block text-[11px] font-semibold text-slate-600 mb-1">Buscar</label>
+ <input
+ id="filter-search"
+ type="text"
+ [value]="searchQuery()"
+ (input)="searchQuery.set($any($event.target).value); onFilterChange()"
+ placeholder="Código o nombre..."
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+ </div>
+
+ <!-- Type Filter -->
+ <div>
+ <label for="filter-type" class="block text-[11px] font-semibold text-slate-600 mb-1">Tipo</label>
+ <select
+ id="filter-type"
+ [value]="filterType()"
+ (change)="filterType.set($any($event.target).value); onFilterChange()"
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 glass-input focus:outline-none focus:ring-2 focus:ring-sky-500">
+ <option value="">Todos los tipos</option>
+ <option value="RAW_MATERIAL">Materia Prima</option>
+ <option value="WORK_IN_PROGRESS">Producto en Proceso (WIP)</option>
+ <option value="FINISHED_GOOD">Producto Terminado</option>
+ </select>
+ </div>
+
+ <!-- Status Filter -->
+ <div>
+ <label for="filter-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Estado</label>
+ <select
+ id="filter-status"
+ [value]="filterStatus()"
+ (change)="filterStatus.set($any($event.target).value); onFilterChange()"
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 glass-input focus:outline-none focus:ring-2 focus:ring-sky-500">
+ <option value="ALL">Todos los estados</option>
+ <option value="ACTIVE">Activos</option>
+ <option value="INACTIVE">Inactivos</option>
+ </select>
+ </div>
+
+ <!-- UOM Filter -->
+ <div>
+ <label for="filter-uom" class="block text-[11px] font-semibold text-slate-600 mb-1">Unidad Medida</label>
+ <select
+ id="filter-uom"
+ [value]="filterUom()"
+ (change)="filterUom.set($any($event.target).value); onFilterChange()"
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 glass-input focus:outline-none focus:ring-2 focus:ring-sky-500">
+ <option value="">Todas las unidades</option>
+ @for (u of uomOptions; track u) {
+ <option [value]="u">{{ u }}</option>
+ }
+ </select>
+ </div>
+
+ <!-- Action Clear -->
+ <div class="flex items-end">
+ <button
+ type="button"
+ (click)="clearFilters()"
+ class="w-full py-2 px-3 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+ Limpiar filtros
+ </button>
+ </div>
+ </div>
+ </div>
+
+ <!-- Table Card -->
+ <div class="glass-card rounded-2xl overflow-hidden">
+ @if (loading()) {
+ <div class="flex items-center justify-center py-20 text-slate-400 text-sm">
+ <svg class="animate-spin w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+ </svg>
+ Cargando artículos...
+ </div>
+ } @else if (error()) {
+ <div class="p-6 text-center text-red-600 text-sm bg-red-50 border-b border-red-100">
+ {{ error() }}
+ </div>
+ } @else if (!page()?.content?.length) {
+ <div class="p-16 text-center text-slate-400 text-sm">
+ No se encontraron artículos registrados en el catálogo.
+ </div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-sm text-left">
+ <thead>
+ <tr class=" border-b text-xs font-semibold text-slate-600 uppercase tracking-wider">
+ <th class="px-3 py-3.5 text-center">Foto</th>
+ <th class="px-5 py-3.5">Código</th>
+ <th class="px-5 py-3.5">Nombre</th>
+ <th class="px-5 py-3.5">Tipo</th>
+ <th class="px-5 py-3.5">UOM</th>
+ <th class="px-5 py-3.5 text-right">Lead Time</th>
+ <th class="px-5 py-3.5 text-right">Costo Est.</th>
+ <th class="px-5 py-3.5 text-right">Stock Seg.</th>
+ <th class="px-5 py-3.5 text-right">Stock Disp.</th>
+ <th class="px-5 py-3.5 text-center">Estado</th>
+ <th class="px-5 py-3.5 text-right">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (item of page()!.content; track item.id) {
+ <tr
+ (click)="openDetailModal(item)"
+ class="hover:bg-slate-50 cursor-pointer transition-colors group">
+ <td class="px-3 py-3.5 text-center">
+ @if (item.imageUrl) {
+ <img [src]="resolveMediaUrl(item.imageUrl)" [alt]="item.name" class="w-9 h-9 object-cover rounded-lg border border-slate-200 inline-block shadow-sm" />
+ } @else {
+ <div class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mx-auto text-xs">📦</div>
+ }
+ </td>
+ <td class="px-5 py-3.5 font-mono text-sky-800 font-semibold">{{ item.code }}</td>
+ <td class="px-5 py-3.5">
+ <div class="font-medium text-slate-800">{{ item.name }}</div>
+ @if (item.preferredSupplier) {
+ <div class="text-xs text-slate-400">Prov: {{ item.preferredSupplier.name }}</div>
+ }
+ @if (item.expirationDate) {
+ <div class="mt-0.5">
+ <span
+ class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border tabular-nums"
+ [class.bg-rose-50]="isExpiringOrExpired(item.expirationDate) === 'EXPIRED'"
+ [class.text-rose-700]="isExpiringOrExpired(item.expirationDate) === 'EXPIRED'"
+ [class.border-rose-200]="isExpiringOrExpired(item.expirationDate) === 'EXPIRED'"
+ [class.bg-amber-50]="isExpiringOrExpired(item.expirationDate) === 'SOON'"
+ [class.text-amber-700]="isExpiringOrExpired(item.expirationDate) === 'SOON'"
+ [class.border-amber-200]="isExpiringOrExpired(item.expirationDate) === 'SOON'"
+ [class.bg-slate-100]="isExpiringOrExpired(item.expirationDate) === 'OK'"
+ [class.text-slate-600]="isExpiringOrExpired(item.expirationDate) === 'OK'"
+ [class.border-slate-200]="isExpiringOrExpired(item.expirationDate) === 'OK'">
+ Vence: {{ item.expirationDate }}
+ </span>
+ </div>
+ }
+ </td>
+ <td class="px-5 py-3.5">
+ <span
+ class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border"
+ [class.bg-sky-50]="item.itemType === 'FINISHED_GOOD'"
+ [class.text-sky-800]="item.itemType === 'FINISHED_GOOD'"
+ [class.border-sky-200]="item.itemType === 'FINISHED_GOOD'"
+ [class.bg-amber-50]="item.itemType === 'RAW_MATERIAL'"
+ [class.text-amber-800]="item.itemType === 'RAW_MATERIAL'"
+ [class.border-amber-200]="item.itemType === 'RAW_MATERIAL'">
+ {{ typeLabels[item.itemType] || item.itemType }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-slate-600 font-medium text-xs">{{ item.uom }}</td>
+ <td class="px-5 py-3.5 text-right text-slate-600 tabular-nums">{{ item.leadTimeDays }} días</td>
+ <td class="px-5 py-3.5 text-right text-slate-700 font-semibold tabular-nums whitespace-nowrap">
+ <div>
+ {{ formatCurrency(item.standardCost, item.costCurrency) }}
+ <span class="text-[10px] text-slate-400 font-mono ml-0.5">{{ item.costCurrency || 'BOB' }}</span>
+ </div>
+ @if (item.salePrice != null && item.itemType === 'FINISHED_GOOD') {
+ <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">
+ Venta: {{ formatCurrency(item.salePrice, item.saleCurrency || 'BOB') }}
+ </div>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-right text-slate-600 tabular-nums">{{ item.safetyStock }}</td>
+ <td class="px-5 py-3.5 text-right">
+ <span
+ class="font-semibold"
+ [class.text-emerald-700]="(item.totalAvailableStock ?? 0) > 0"
+ [class.text-slate-400]="(item.totalAvailableStock ?? 0) === 0">
+ {{ item.totalAvailableStock ?? 0 }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-center space-y-1">
+ @if (item.moderationStatus === 'BLOCKED_BY_PLATFORM') {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300" [title]="item.moderationReason || 'Bloqueado por moderación de plataforma'">
+ Bloqueado Plataforma
+ </span>
+ } @else {
+ <span
+ class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border"
+ [class.bg-emerald-50]="item.isActive || item.active"
+ [class.text-emerald-700]="item.isActive || item.active"
+ [class.border-emerald-200]="item.isActive || item.active"
+ [class.bg-slate-100]="!(item.isActive || item.active)"
+ [class.text-slate-500]="!(item.isActive || item.active)"
+ [class.border-slate-200]="!(item.isActive || item.active)">
+ {{ (item.isActive || item.active) ? 'Activo' : 'Inactivo' }}
+ </span>
+ }
+ @if (item.imageModerationStatus === 'BLOCKED_BY_PLATFORM') {
+ <div>
+ <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800 border border-amber-300" title="Imagen bloqueada por moderación">
+ Img Bloqueada
+ </span>
+ </div>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+ <button
+ (click)="openDetailModal(item); $event.stopPropagation()"
+ type="button"
+ title="Ver ficha técnica y stock"
+ class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+ <svg class="w-3.5 h-3.5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+ </svg>
+ Ficha
+ </button>
+
+ @if (auth.can('ITEMS', 'UPDATE')) {
+ <button
+ (click)="openEditModal(item, $event)"
+ type="button"
+ title="Editar artículo"
+ class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-colors">
+ <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/>
+ </svg>
+ Editar
+ </button>
+ }
+
+ @if (auth.can('ITEMS', 'CHANGE_STATUS')) {
+ <button
+ (click)="toggleItemStatus(item, $event)"
+ type="button"
+ [disabled]="item.moderationStatus === 'BLOCKED_BY_PLATFORM'"
+ [title]="item.moderationStatus === 'BLOCKED_BY_PLATFORM' ? 'Artículo bloqueado por plataforma: no puede ser reactivado por el tenant' : ((item.isActive || item.active) ? 'Desactivar artículo' : 'Activar artículo')"
+ class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors border disabled:opacity-40 disabled:cursor-not-allowed"
+ [class.text-amber-800]="item.isActive || item.active"
+ [class.bg-amber-50]="item.isActive || item.active"
+ [class.border-amber-200]="item.isActive || item.active"
+ [class.text-emerald-800]="!(item.isActive || item.active)"
+ [class.bg-emerald-50]="!(item.isActive || item.active)"
+ [class.border-emerald-200]="!(item.isActive || item.active)">
+ {{ (item.isActive || item.active) ? 'Desactivar' : 'Activar' }}
+ </button>
+ }
+
+ @if (auth.can('ITEMS', 'DELETE')) {
+ <button
+ (click)="deleteItem(item, $event)"
+ type="button"
+ title="Eliminar artículo (solo sin historial)"
+ class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+ </svg>
+ Eliminar
+ </button>
+ }
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+
+ <!-- Pagination Footer -->
+ @if (page()!.totalPages > 1) {
+ <div class="flex items-center justify-between px-5 py-3 border-t border-slate-100 text-xs text-slate-500">
+ <span>Total: {{ page()!.totalElements }} artículos — Página {{ (page()!.pageNumber ?? page()!.number ?? 0) + 1 }} de {{ page()!.totalPages }}</span>
+ <div class="flex items-center gap-2">
+ <button
+ type="button"
+ [disabled]="page()!.first"
+ (click)="loadItems((page()!.pageNumber ?? page()!.number ?? 0) - 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Anterior
+ </button>
+ <button
+ type="button"
+ [disabled]="page()!.last"
+ (click)="loadItems((page()!.pageNumber ?? page()!.number ?? 0) + 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Siguiente
+ </button>
+ </div>
+ </div>
+ }
+ }
+ </div>
+
+ <!-- Modal Crear / Editar Artículo -->
+ @if (isModalOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 "
+ (click)="closeModal()">
+
+ <div
+ class="glass-modal modal-enter rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+ (click)="$event.stopPropagation()">
+
+ <!-- Modal Header -->
+ <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 glass-subcard">
+ <div>
+ <h2 class="text-base font-semibold text-slate-800">
+ {{ isEditing() ? 'Editar Artículo' : 'Nuevo Artículo' }}
+ </h2>
+ <p class="text-xs text-slate-500 mt-0.5">
+ {{ isEditing() ? 'Actualice los parámetros de producción y abastecimiento' : 'Complete las especificaciones del artículo en el catálogo maestro' }}
+ </p>
+ </div>
+ <button
+ type="button"
+ (click)="closeModal()"
+ class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+ aria-label="Cerrar modal">
+ <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+ </svg>
+ </button>
+ </div>
+
+ <!-- Form Content -->
+ <form [formGroup]="itemForm" (ngSubmit)="onSubmit()" class="flex-1 overflow-y-auto p-6 space-y-4">
+
+ @if (formError()) {
+ <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+ <svg class="w-4 h-4 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+ </svg>
+ <span>{{ formError() }}</span>
+ </div>
+ }
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <!-- Código -->
+ <div>
+ <label for="item-code" class="block text-xs font-semibold text-slate-700 mb-1">
+ Código del Artículo
+ </label>
+ <input
+ id="item-code"
+ type="text"
+ formControlName="code"
+ [readonly]="true"
+ [placeholder]="isEditing() ? 'Código asignado' : 'Código generado automáticamente'"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors bg-slate-100 text-slate-500 cursor-not-allowed border-slate-300 font-mono"/>
+ <p class="text-slate-400 text-[11px] mt-1">
+ {{ isEditing() ? 'El código es inmutable para trazabilidad.' : 'Código generado automáticamente por el sistema.' }}
+ </p>
+ </div>
+
+ <!-- Tipo de Artículo -->
+ <div>
+ <label for="item-type" class="block text-xs font-semibold text-slate-700 mb-1">
+ Tipo de Artículo <span class="text-red-500">*</span>
+ </label>
+ <select
+ id="item-type"
+ formControlName="itemType"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input"
+ [class.border-red-400]="isFieldInvalid('itemType')"
+ [class.border-slate-300]="!isFieldInvalid('itemType')">
+ @for (type of itemTypes; track type) {
+ <option [value]="type">{{ typeLabels[type] }}</option>
+ }
+ </select>
+ @if (isFieldInvalid('itemType')) {
+ <p class="text-red-600 text-xs mt-1">Seleccione un tipo de artículo.</p>
+ }
+ </div>
+ </div>
+
+ <!-- Nombre -->
+ <div>
+ <label for="item-name" class="block text-xs font-semibold text-slate-700 mb-1">
+ Nombre del Artículo <span class="text-red-500">*</span>
+ </label>
+ <input
+ id="item-name"
+ type="text"
+ formControlName="name"
+ placeholder="Ej: Resina Epóxica A-100"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+ [class.border-red-400]="isFieldInvalid('name')"
+ [class.border-slate-300]="!isFieldInvalid('name')"/>
+ @if (isFieldInvalid('name')) {
+ <p class="text-red-600 text-xs mt-1">El nombre es obligatorio (máx. 200 caracteres).</p>
+ }
+ </div>
+
+ <!-- Descripción -->
+ <div>
+ <label for="item-description" class="block text-xs font-semibold text-slate-700 mb-1">
+ Descripción / Notas Técnicas
+ </label>
+ <textarea
+ id="item-description"
+ rows="2"
+ formControlName="description"
+ placeholder="Especificaciones o detalles del material..."
+ class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"></textarea>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+ <!-- Unidad de Medida (UOM) -->
+ <div>
+ <label for="item-uom" class="block text-xs font-semibold text-slate-700 mb-1">
+ Unidad (UOM) <span class="text-red-500">*</span>
+ </label>
+ <select
+ id="item-uom"
+ formControlName="uom"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input"
+ [class.border-red-400]="isFieldInvalid('uom')"
+ [class.border-slate-300]="!isFieldInvalid('uom')">
+ @for (u of uomOptions; track u) {
+ <option [value]="u">{{ uomLabels[u] }}</option>
+ }
+ </select>
+ @if (isFieldInvalid('uom')) {
+ <p class="text-red-600 text-xs mt-1">Seleccione la unidad.</p>
+ }
+ </div>
+
+ <!-- Lead Time (Días) -->
+ <div>
+ <label for="item-leadTime" class="block text-xs font-semibold text-slate-700 mb-1">
+ Tiempo Entrega (Días) <span class="text-red-500">*</span>
+ </label>
+ <input
+ id="item-leadTime"
+ type="number"
+ min="0"
+ step="1"
+ formControlName="leadTimeDays"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+ [class.border-red-400]="isFieldInvalid('leadTimeDays')"
+ [class.border-slate-300]="!isFieldInvalid('leadTimeDays')"/>
+ @if (isFieldInvalid('leadTimeDays')) {
+ <p class="text-red-600 text-xs mt-1">Debe ser ≥ 0.</p>
+ }
+ </div>
+
+ <!-- Stock de Seguridad -->
+ <div>
+ <label for="item-safetyStock" class="block text-xs font-semibold text-slate-700 mb-1">
+ Stock de Seguridad <span class="text-red-500">*</span>
+ </label>
+ <input
+ id="item-safetyStock"
+ type="number"
+ min="0"
+ step="any"
+ formControlName="safetyStock"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+ [class.border-red-400]="isFieldInvalid('safetyStock')"
+ [class.border-slate-300]="!isFieldInvalid('safetyStock')"/>
+ @if (isFieldInvalid('safetyStock')) {
+ <p class="text-red-600 text-xs mt-1">Debe ser ≥ 0.</p>
+ }
+ </div>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <!-- Costo Estándar + Moneda -->
+ <div>
+ <label for="item-standardCost" class="block text-xs font-semibold text-slate-700 mb-1">
+ Costo Estándar Unitario y Moneda <span class="text-red-500">*</span>
+ </label>
+ <div class="grid grid-cols-5 gap-2">
+ <select
+ id="item-costCurrency"
+ aria-label="Moneda del costo estándar"
+ formControlName="costCurrency"
+ class="col-span-2 px-2.5 py-2 text-xs font-semibold border border-slate-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input">
+ @for (curr of currencyOptions; track curr.code) {
+ <option [value]="curr.code">{{ curr.code }} ({{ curr.symbol }})</option>
+ }
+ </select>
+ <input
+ id="item-standardCost"
+ type="number"
+ min="0"
+ step="0.01"
+ formControlName="standardCost"
+ placeholder="0.00"
+ class="col-span-3 w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 tabular-nums"
+ [class.border-red-400]="isFieldInvalid('standardCost')"
+ [class.border-slate-300]="!isFieldInvalid('standardCost')"/>
+ </div>
+ @if (isFieldInvalid('standardCost')) {
+ <p class="text-red-600 text-xs mt-1">Debe ser ≥ 0.</p>
+ }
+ </div>
+
+ <!-- Precio Comercial de Venta (separado del costo interno) -->
+ <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50">
+ <label for="item-salePrice" class="block text-xs font-semibold text-emerald-900 dark:text-emerald-200 mb-1">
+ Precio Comercial de Venta (público — opcional)
+ </label>
+ <div class="grid grid-cols-5 gap-2">
+ <select
+ id="item-saleCurrency"
+ aria-label="Moneda de venta comercial"
+ formControlName="saleCurrency"
+ class="col-span-2 px-2.5 py-2 text-xs font-semibold border border-emerald-300 dark:border-emerald-700 rounded-lg glass-input">
+ @for (curr of currencyOptions; track curr.code) {
+ <option [value]="curr.code">{{ curr.code }} ({{ curr.symbol }})</option>
+ }
+ </select>
+ <input
+ id="item-salePrice"
+ type="number"
+ min="0"
+ step="0.01"
+ formControlName="salePrice"
+ placeholder="Ej. 25.00"
+ class="col-span-3 w-full px-3 py-2 text-sm border border-emerald-300 dark:border-emerald-700 rounded-lg glass-input tabular-nums"/>
+ </div>
+ <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-1">
+ Este precio es visible en el catálogo público y portal cliente. Nunca se expone el costo estándar interno.
+ </p>
+ </div>
+
+ <!-- Fecha de Vencimiento Opcional -->
+ <div>
+ <div class="flex items-center justify-between mb-1">
+ <label for="item-expirationDate" class="block text-xs font-semibold text-slate-700">
+ Fecha de Vencimiento (opcional)
+ </label>
+ @if (itemForm.get('expirationDate')?.value) {
+ <button
+ type="button"
+ (click)="clearExpirationDate()"
+ class="text-[11px] font-semibold text-sky-700 hover:underline">
+ Sin vencimiento
+ </button>
+ }
+ </div>
+ <input
+ id="item-expirationDate"
+ type="date"
+ formControlName="expirationDate"
+ class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input"/>
+ <p class="text-slate-400 text-[11px] mt-1">Déjelo vacío si el producto o material no tiene caducidad.</p>
+ </div>
+ </div>
+
+ <!-- Proveedor Preferido -->
+ <div>
+ <label for="item-preferredSupplier" class="block text-xs font-semibold text-slate-700 mb-1">
+ Proveedor Preferido
+ </label>
+ <select
+ id="item-preferredSupplier"
+ formControlName="preferredSupplierId"
+ class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input">
+ <option [ngValue]="null">— Ninguno (Producción interna o sin asignar) —</option>
+ @for (sup of suppliers(); track sup.id) {
+ <option [value]="sup.id">{{ sup.code }} - {{ sup.name }}</option>
+ }
+ </select>
+ </div>
+
+ <!-- Pedidos por encargo (allowBackorder) -->
+ <div class="p-3.5 rounded-xl glass-subcard flex items-center justify-between gap-4">
+ <div>
+ <label for="item-allowBackorder" class="block text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer">
+ Permitir pedidos por encargo cuando no haya stock
+ </label>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+ Si está desactivado y el stock llega a 0, el catálogo mostrará «Sin unidades» y bloqueará la compra.
+ </p>
+ </div>
+ <label class="relative inline-flex items-center cursor-pointer shrink-0">
+ <input
+ id="item-allowBackorder"
+ type="checkbox"
+ formControlName="allowBackorder"
+ class="sr-only peer" />
+ <div class="w-11 h-6 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-sky-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-700"></div>
+ </label>
+ </div>
+
+ <!-- Fotografía del Producto (Disponible en Creación y Edición) -->
+ <div class="pt-3 border-t border-slate-200/70">
+ <label class="block text-xs font-semibold text-slate-700 mb-2">
+ Fotografía del Artículo (JPG, PNG, WEBP — máx. 25 MB)
+ </label>
+ <div class="flex items-center gap-4 glass-subcard p-3 rounded-xl">
+ <div class="w-16 h-16 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-sm">
+ @if (imagePreviewUrl()) {
+ <img [src]="resolveItemPreviewUrl(imagePreviewUrl())" alt="Preview" class="w-full h-full object-cover" />
+ } @else {
+ <span class="text-2xl text-slate-300">📦</span>
+ }
+ </div>
+ <div class="flex-1 space-y-2 min-w-0">
+ <input
+ type="file"
+ accept="image/jpeg,image/png,image/webp"
+ (change)="onFileSelected($event)"
+ class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-sky-800 hover:file:bg-sky-100 cursor-pointer"/>
+ <div class="flex flex-wrap items-center gap-2">
+ @if (!isEditing() && selectedImageFile()) {
+ <span class="text-[11px] font-medium text-emerald-700">
+ Foto seleccionada: se subirá automáticamente al guardar el artículo.
+ </span>
+ <button
+ type="button"
+ (click)="clearSelectedImage()"
+ class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline">
+ Quitar
+ </button>
+ }
+ @if (isEditing() && editingId() && selectedImageFile()) {
+ <button
+ type="button"
+ (click)="uploadSelectedImage(editingId()!)"
+ [disabled]="uploadingImage()"
+ class="px-2.5 py-1 text-xs font-medium rounded-md bg-sky-800 text-white hover:bg-sky-700 disabled:opacity-50 transition-colors shadow-sm inline-flex items-center gap-1">
+ @if (uploadingImage()) {
+ <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+ Subiendo...
+ } @else {
+ Subir ahora (o al guardar)
+ }
+ </button>
+ <button
+ type="button"
+ (click)="clearSelectedImage()"
+ class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline">
+ Descartar cambio
+ </button>
+ }
+ @if (isEditing() && editingId() && imagePreviewUrl() && !selectedImageFile()) {
+ <button
+ type="button"
+ (click)="removeImage(editingId()!)"
+ class="px-2.5 py-1 text-xs font-medium rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition-colors">
+ Eliminar imagen actual
+ </button>
+ }
+ </div>
+ </div>
+ </div>
+ </div>
+
+ </form>
+
+ <!-- Modal Footer -->
+ <div class="px-6 py-4 border-t border-slate-100 glass-subcard flex items-center justify-end gap-3">
+ <button
+ type="button"
+ (click)="closeModal()"
+ [disabled]="submitting()"
+ class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg transition-colors disabled:opacity-50">
+ Cancelar
+ </button>
+ <button
+ type="button"
+ (click)="onSubmit()"
+ [disabled]="itemForm.invalid || submitting()"
+ class="inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-medium text-white bg-sky-800 hover:bg-sky-700 active:bg-sky-900 rounded-lg shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+ @if (submitting()) {
+ <svg class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+ </svg>
+ <span>Guardando...</span>
+ } @else {
+ <span>{{ isEditing() ? 'Actualizar artículo' : 'Guardar artículo' }}</span>
+ }
+ </button>
+ </div>
+
+ </div>
+ </div>
+ }
+
+ <!-- Modal Secundario: Vista de Detalle Rápido y Stock por Almacén -->
+ @if (isDetailOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 "
+ (click)="closeDetailModal()">
+
+ <div
+ class="glass-modal modal-enter rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+ (click)="$event.stopPropagation()">
+
+ <!-- Header -->
+ <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 glass-subcard">
+ <div>
+ <span class="text-xs font-mono font-semibold text-sky-800 tracking-wider uppercase">
+ {{ detailItem()?.code }}
+ </span>
+ <h2 class="text-base font-bold text-slate-800">
+ {{ detailItem()?.name }}
+ </h2>
+ </div>
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+ aria-label="Cerrar detalle">
+ <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+ </svg>
+ </button>
+ </div>
+
+ <!-- Content -->
+ <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+ @if (loadingDetail()) {
+ <div class="flex items-center justify-center py-12 text-slate-400 text-sm">
+ <svg class="animate-spin w-5 h-5 mr-2 text-sky-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+ </svg>
+ Cargando balance de stock por almacén...
+ </div>
+ } @else if (detailError()) {
+ <div class="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+ {{ detailError() }}
+ </div>
+ } @else if (detailItem()) {
+
+ @if (detailItem()!.moderationStatus === 'BLOCKED_BY_PLATFORM') {
+ <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
+ <svg class="w-5 h-5 shrink-0 text-rose-600 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+ </svg>
+ <div>
+ <span class="font-bold">Artículo Bloqueado por Plataforma</span>
+ <p class="mt-0.5 text-rose-700">{{ detailItem()!.moderationReason || 'Este artículo ha sido bloqueado por el equipo de administración de la plataforma y no es visible en el catálogo público.' }}</p>
+ </div>
+ </div>
+ }
+
+ @if (detailItem()!.imageModerationStatus === 'BLOCKED_BY_PLATFORM') {
+ <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2.5">
+ <svg class="w-4 h-4 shrink-0 text-amber-600 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+ </svg>
+ <div>
+ <span class="font-semibold">Imagen Bloqueada por Plataforma:</span>
+ <span class="ml-1 text-amber-700">{{ detailItem()!.imageModerationReason || 'La fotografía del artículo fue restringida por moderación.' }}</span>
+ </div>
+ </div>
+ }
+
+ @if (detailItem()!.imageUrl) {
+ <div class="flex items-center gap-4 p-3 glass-subcard rounded-xl">
+ <img [src]="resolveMediaUrl(detailItem()!.imageUrl)" [alt]="detailItem()!.name" class="w-20 h-20 object-cover rounded-lg border border-slate-200 shadow-sm" />
+ <div class="text-xs text-slate-500">
+ <span class="font-semibold text-slate-700 block">Fotografía del producto</span>
+ <span>Visible en catálogo público y portal cliente.</span>
+ </div>
+ </div>
+ }
+
+ <!-- General Specs Cards -->
+ <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+ <div class="p-3 glass-subcard rounded-lg">
+ <span class="text-[11px] text-slate-500 font-medium block">Tipo</span>
+ <span class="text-xs font-semibold text-slate-800">{{ typeLabels[detailItem()!.itemType] }}</span>
+ </div>
+ <div class="p-3 glass-subcard rounded-lg">
+ <span class="text-[11px] text-slate-500 font-medium block">Unidad (UOM)</span>
+ <span class="text-xs font-semibold text-slate-800">{{ detailItem()!.uom }}</span>
+ </div>
+ <div class="p-3 glass-subcard rounded-lg">
+ <span class="text-[11px] text-slate-500 font-medium block">Stock Seguridad</span>
+ <span class="text-xs font-semibold text-slate-800">{{ detailItem()!.safetyStock }}</span>
+ </div>
+ <div class="p-3 glass-subcard rounded-lg">
+ <span class="text-[11px] text-slate-500 font-medium block">Lead Time</span>
+ <span class="text-xs font-semibold text-slate-800">{{ detailItem()!.leadTimeDays }} días</span>
+ </div>
+ <div class="p-3 glass-subcard rounded-lg">
+ <span class="text-[11px] text-slate-500 font-medium block">Costo Estándar</span>
+ <span class="text-xs font-semibold text-slate-800 tabular-nums">
+ {{ formatCurrency(detailItem()!.standardCost, detailItem()!.costCurrency) }}
+ <span class="text-[10px] text-slate-400 font-mono">({{ detailItem()!.costCurrency || 'BOB' }})</span>
+ </span>
+ </div>
+ <div class="p-3 glass-subcard rounded-lg">
+ <span class="text-[11px] text-slate-500 font-medium block">Fecha de Vencimiento</span>
+ <span class="text-xs font-semibold text-slate-800 tabular-nums">
+ {{ detailItem()!.expirationDate || 'Sin vencimiento' }}
+ </span>
+ </div>
+ <div class="p-3 glass-subcard rounded-lg col-span-2 sm:col-span-3">
+ <span class="text-[11px] text-slate-500 font-medium block">Proveedor Preferido</span>
+ @if (detailItem()!.preferredSupplier) {
+ <span class="text-xs font-semibold text-slate-800">{{ detailItem()!.preferredSupplier!.code }} - {{ detailItem()!.preferredSupplier!.name }}</span>
+ } @else {
+ <span class="text-xs font-semibold text-slate-400">— Ninguno —</span>
+ }
+ </div>
+ </div>
+
+ <!-- Consolidated Summary -->
+ <div class="grid grid-cols-2 gap-4">
+ <div class="p-4 rounded-xl bg-slate-100 border border-slate-200">
+ <div class="text-xs text-slate-500 font-medium">Stock Físico Total</div>
+ <div class="text-2xl font-bold text-slate-800 mt-1">
+ {{ detailItem()!.totalPhysicalStock ?? 0 }}
+ <span class="text-xs font-normal text-slate-500">{{ detailItem()!.uom }}</span>
+ </div>
+ </div>
+ <div class="p-4 rounded-xl bg-sky-50 border border-sky-200">
+ <div class="text-xs text-sky-800 font-medium">Stock Disponible Total</div>
+ <div class="text-2xl font-bold text-sky-900 mt-1">
+ {{ detailItem()!.totalAvailableStock ?? 0 }}
+ <span class="text-xs font-normal text-sky-700">{{ detailItem()!.uom }}</span>
+ </div>
+ </div>
+ </div>
+
+ <!-- Breakdown per Warehouse -->
+ <div>
+ <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
+ Desglose por Almacén
+ </h3>
+
+ @if (!detailItem()!.stocks?.length) {
+ <div class="p-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl glass-subcard">
+ Este artículo aún no cuenta con existencias registradas en ningún almacén.
+ </div>
+ } @else {
+ <div class="border border-slate-200 rounded-xl overflow-hidden">
+ <table class="glass-table w-full text-xs text-left">
+ <thead>
+ <tr class=" border-b text-slate-600 font-semibold">
+ <th class="px-4 py-2.5">Código</th>
+ <th class="px-4 py-2.5">Almacén</th>
+ <th class="px-4 py-2.5 text-right">Físico</th>
+ <th class="px-4 py-2.5 text-right">Asignado</th>
+ <th class="px-4 py-2.5 text-right">Disponible</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (st of detailItem()!.stocks; track st.warehouseId) {
+ <tr class="hover:">
+ <td class="px-4 py-2.5 font-mono text-sky-800">{{ st.warehouseCode }}</td>
+ <td class="px-4 py-2.5 font-medium text-slate-800">{{ st.warehouseName }}</td>
+ <td class="px-4 py-2.5 text-right text-slate-700">{{ st.physicalStock }}</td>
+ <td class="px-4 py-2.5 text-right text-slate-500">{{ st.allocatedStock }}</td>
+ <td class="px-4 py-2.5 text-right font-semibold text-emerald-700">{{ st.availableStock }}</td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ }
+ </div>
+
+ }
+ </div>
+
+ <!-- Footer -->
+ <div class="px-6 py-3 border-t border-slate-100 glass-subcard flex items-center justify-end">
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg transition-colors">
+ Cerrar
+ </button>
+ </div>
+
+ </div>
+ </div>
+ }
+
+</div>

@@ -1,0 +1,1300 @@
+<div class="space-y-8 pb-12">
+
+ <!-- ── Header Principal con Contraste Accesible ──────────────── -->
+ <div class="glass-card p-6 sm:p-8 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+ <div class="flex items-center gap-4">
+ <div class="w-12 h-12 rounded-2xl bg-sky-50 flex items-center justify-center text-sky-800 border border-sky-100 shadow-sm">
+ <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+ </svg>
+</div>
+ <div>
+ <div class="flex items-center gap-2.5">
+ <h1 class="text-2xl font-bold tracking-tight text-slate-900">Mi Organización</h1>
+ @if (isAdmin()) {
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-900 border border-sky-200">
+ Administrador
+ </span>
+ }
+</div>
+ <p class="text-sm text-slate-600 mt-0.5">Gestión de plan activo, consumo de recursos, configuración general y unidades de medida</p>
+</div>
+</div>
+
+ <div class="flex items-center gap-3">
+ <button
+ id="org-refresh-btn"
+ type="button"
+ (click)="load()"
+ class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors">
+ <svg class="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+ </svg>
+ Actualizar
+ </button>
+</div>
+</div>
+
+ <!-- ── Tabs de Navegación ──────────────────────────────────────── -->
+ <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+ <button
+ id="tab-plan-btn"
+ type="button"
+ (click)="setActiveTab('plan')"
+ class="px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-150 flex items-center gap-2"
+ [class.bg-sky-800]="activeTab() === 'plan'"
+ [class.text-white]="activeTab() === 'plan'"
+ [class.shadow-sm]="activeTab() === 'plan'"
+ [class.text-slate-700]="activeTab() !== 'plan'"
+ [class.hover:bg-slate-100]="activeTab() !== 'plan'">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+ </svg>
+ Plan y Consumo
+ </button>
+ @if (isAdmin()) {
+ <button
+ id="tab-settings-btn"
+ type="button"
+ (click)="setActiveTab('settings')"
+ class="px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-150 flex items-center gap-2"
+ [class.bg-sky-800]="activeTab() === 'settings'"
+ [class.text-white]="activeTab() === 'settings'"
+ [class.shadow-sm]="activeTab() === 'settings'"
+ [class.text-slate-700]="activeTab() !== 'settings'"
+ [class.hover:bg-slate-100]="activeTab() !== 'settings'">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ Configuración de la Empresa
+ </button>
+ <button
+ id="tab-uom-btn"
+ type="button"
+ (click)="setActiveTab('uom')"
+ class="px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-150 flex items-center gap-2"
+ [class.bg-sky-800]="activeTab() === 'uom'"
+ [class.text-white]="activeTab() === 'uom'"
+ [class.shadow-sm]="activeTab() === 'uom'"
+ [class.text-slate-700]="activeTab() !== 'uom'"
+ [class.hover:bg-slate-100]="activeTab() !== 'uom'">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+ </svg>
+ Unidades de Medida
+ </button>
+ <button
+ id="tab-payments-btn"
+ type="button"
+ (click)="setActiveTab('payments')"
+ class="px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-150 flex items-center gap-2"
+ [class.bg-sky-800]="activeTab() === 'payments'"
+ [class.text-white]="activeTab() === 'payments'"
+ [class.shadow-sm]="activeTab() === 'payments'"
+ [class.text-slate-700]="activeTab() !== 'payments'"
+ [class.hover:bg-slate-100]="activeTab() !== 'payments'">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+ </svg>
+ Pagos y QR
+ </button>
+ }
+</div>
+
+ <!-- ── Alertas Globales ────────────────────────────────────────── -->
+ @if (successMessage()) {
+ <div class="p-4 rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-900 flex items-center justify-between gap-3">
+ <div class="flex items-center gap-3">
+ <div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 text-emerald-800 font-bold">
+ ✓
+</div>
+ <p class="text-sm font-semibold">{{ successMessage() }}</p>
+</div>
+ <button type="button" (click)="dismissSuccess()" class="text-emerald-700 hover:text-emerald-900 font-bold text-lg p-1">
+ ×
+ </button>
+</div>
+ }
+
+ @if (error()) {
+ <div class="p-4 rounded-2xl border border-rose-300 bg-rose-50 text-rose-900 flex items-center justify-between gap-3">
+ <p class="text-sm font-semibold">{{ error() }}</p>
+ <button type="button" (click)="error.set(null)" class="text-rose-700 hover:text-rose-900 font-bold text-lg p-1">
+ ×
+ </button>
+</div>
+ }
+
+ <!-- ── Banner de Alerta de Compliance si está restringido ──────── -->
+ @if (data()?.complianceStatus === 'RESTRICTED_BY_PLAN_LIMITS') {
+ <div class="p-5 rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-950 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+ <div class="flex items-start gap-3">
+ <div class="w-9 h-9 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center shrink-0 font-bold">
+ ⚠️
+</div>
+ <div>
+ @if ((data()?.usersWithCustomRolesCount || 0) > 0 || data()?.complianceViolations?.includes('CUSTOM_ROLE_ASSIGNMENTS_NOT_ALLOWED')) {
+ <h4 class="font-bold text-sm text-amber-950">Tu plan actual no incluye Roles y Permisos personalizados</h4>
+ <p class="text-xs text-amber-900 mt-0.5 leading-relaxed">
+ <strong>{{ data()?.usersWithCustomRolesCount }} usuario(s)</strong> todavía tienen roles personalizados asignados. Opciones para regularizar: <strong>Mejorar plan</strong> a Profesional o <strong>Reasignar usuarios</strong> a roles base. No es necesario borrar los roles personalizados; se conservan guardados en el sistema.
+ </p>
+ } @else {
+ <h4 class="font-bold text-sm text-amber-950">Empresa restringida por límites de plan</h4>
+ <p class="text-xs text-amber-900 mt-0.5 leading-relaxed">
+ El uso actual excede los límites de tu plan suscrito. Ningún dato histórico ha sido eliminado. Puedes desactivar recursos excedentes o mejorar a un plan superior para regularizar la operación y habilitar tu catálogo público.
+ </p>
+ }
+</div>
+</div>
+ <div class="flex items-center gap-2 self-end md:self-center shrink-0">
+ @if ((data()?.usersWithCustomRolesCount || 0) > 0) {
+ <a
+ routerLink="/users"
+ class="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-xl border border-slate-300 shadow-sm transition-colors">
+ Reasignar usuarios
+ </a>
+ }
+ <button
+ type="button"
+ (click)="setActiveTab('plan')"
+ class="px-3.5 py-1.5 bg-sky-800 hover:bg-sky-900 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
+ Mejorar plan
+ </button>
+</div>
+</div>
+ }
+
+ <!-- =============================================================== -->
+ <!-- ── TAB 1: PLAN Y CONSUMO DE RECURSOS ───────────────────────── -->
+ <!-- =============================================================== -->
+ @if (activeTab() === 'plan') {
+ @if (loading()) {
+ <div class="p-16 text-center glass-card rounded-3xl ">
+ <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-sky-800 border-t-transparent mb-4">
+</div>
+ <p class="text-base font-semibold text-slate-800">Consultando suscripción y uso de recursos...</p>
+</div>
+ } @else if (data(); as d) {
+
+ <!-- SECCIÓN: Plan Actual y Resumen -->
+ <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+ <!-- Organización Info -->
+ <div class="lg:col-span-2 glass-card p-6 sm:p-8 rounded-3xl flex flex-col justify-between">
+ <div>
+ <div class="flex items-center justify-between gap-3">
+ <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Empresa Registrada</span>
+ <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300">
+ <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+ Empresa activa
+ </span>
+</div>
+ <h2 class="text-2xl font-bold text-slate-900 mt-3">{{ d.organization.name }}</h2>
+ <p class="text-xs text-slate-600 font-mono mt-1">Identificador: {{ d.organization.code }}</p>
+</div>
+
+ <div class="mt-6 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600 font-medium">
+ <div class="flex items-center gap-2">
+ <svg class="w-4 h-4 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+ </svg>
+ <span>Datos de tu empresa protegidos y aislados</span>
+</div>
+ <a routerLink="/branches" class="inline-flex items-center gap-1 text-sky-800 hover:text-sky-950 font-bold">
+ Ir a Sucursales y Almacenes →
+ </a>
+</div>
+</div>
+
+ <!-- Plan Card Destacado -->
+ <div class="glass-card p-6 sm:p-8 rounded-3xl border border-sky-200/80 dark:border-sky-900/60 flex flex-col justify-between bg-gradient-to-br from-sky-50/90 via-sky-50/70 to-indigo-50/80 dark:from-slate-900/95 dark:via-slate-900/90 dark:to-indigo-950/60">
+ <div>
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">Plan Suscrito</span>
+ <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border" [class]="getComplianceBadgeClass(d.complianceStatus)">
+ {{ getComplianceLabel(d.complianceStatus) }}
+ </span>
+</div>
+ <h3 class="text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-2">{{ getPlanCommercialName(d.plan.code) }}</h3>
+ <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">Suscripción comercial activa</p>
+</div>
+
+ <div class="mt-6 pt-6 border-t border-sky-200 dark:border-sky-900/50">
+ <div class="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
+ <span class="font-medium">Capacidad operativa</span>
+ <span class="font-bold text-slate-900 dark:text-slate-100">Límites según plan</span>
+</div>
+</div>
+</div>
+</div>
+
+ <!-- SECCIÓN: Consumo de Recursos (Tarjetas con Barras de Progreso) -->
+ <div class="space-y-4">
+ <div class="flex items-center justify-between">
+ <h3 class="text-lg font-bold text-slate-900 tracking-tight">Consumo Actual de Recursos</h3>
+ <span class="text-xs text-slate-600 font-medium">Capacidad contratada para tu empresa</span>
+</div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+ @for (c of cards(); track c.key) {
+ <div class="glass-card p-6 rounded-3xl flex flex-col justify-between space-y-4">
+ <div>
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ c.label }}</span>
+ <span class="text-xs font-bold px-2 py-0.5 rounded-full"
+ [class.bg-rose-100]="percent(c.usage) >= 100"
+ [class.text-rose-800]="percent(c.usage) >= 100"
+ [class.bg-slate-100]="percent(c.usage) < 100"
+ [class.text-slate-800]="percent(c.usage) < 100">
+ {{ c.usage.unlimited ? '∞' : percent(c.usage) + '%' }}
+ </span>
+</div>
+ <h4 class="text-xl font-bold text-slate-900 mt-1">{{ c.label }}</h4>
+ <p class="text-xs text-slate-600 mt-0.5 leading-snug">{{ c.hint }}</p>
+</div>
+
+ <div>
+ <div class="flex items-baseline justify-between mb-2">
+ <span class="text-2xl font-extrabold text-slate-900">{{ c.usage.used }}</span>
+ <span class="text-xs text-slate-600 font-medium">
+ {{ usageText(c.usage) }}
+ </span>
+</div>
+
+ <!-- Barra de Progreso -->
+ <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200">
+ <div
+ class="h-full rounded-full bg-gradient-to-r transition-all duration-300"
+ [class]="barClass(c.usage)"
+ [style.width.%]="percent(c.usage)">
+</div>
+</div>
+</div>
+</div>
+ }
+</div>
+</div>
+
+ <!-- SECCIÓN: Comparador y Cambio de Plan -->
+ <div class="space-y-4">
+ <div>
+ <h3 class="text-xl font-bold text-slate-900 tracking-tight">Planes y Mejoras Disponibles</h3>
+ <p class="text-xs text-slate-600 mt-0.5">Elige un plan para renovar o ampliar la capacidad de tu negocio</p>
+</div>
+
+ <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+ @for (plan of availablePlans(); track plan.code) {
+ <div
+ class="glass-card rounded-3xl p-6 border flex flex-col justify-between transition-all duration-200 "
+ [class.border-sky-700]="isCurrentPlan(plan.code)"
+ [class.border-2]="isCurrentPlan(plan.code)"
+ [class.bg-sky-50-20]="isCurrentPlan(plan.code)"
+ [class.border-slate-200]="!isCurrentPlan(plan.code)">
+
+ <div class="space-y-4">
+ <div class="flex items-center justify-between">
+ <h4 class="text-lg font-bold text-slate-900">{{ getPlanCommercialName(plan.code) }}</h4>
+ @if (isCurrentPlan(plan.code)) {
+ <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-300">
+ Plan Actual
+ </span>
+ }
+</div>
+
+ <p class="text-xs text-slate-600 min-h-[32px]">{{ plan.description || 'Capacidades operativas adaptadas a tu empresa' }}</p>
+
+ <!-- Capacidades -->
+ <div class="space-y-2 pt-2 border-t border-slate-100 text-xs text-slate-700">
+ <div class="flex justify-between">
+ <span class="text-slate-600">Sucursales:</span>
+ <strong class="text-slate-900">{{ plan.maxBranches }}</strong>
+</div>
+ <div class="flex justify-between">
+ <span class="text-slate-600">Almacenes:</span>
+ <strong class="text-slate-900">{{ plan.maxWarehouses }}</strong>
+</div>
+ <div class="flex justify-between">
+ <span class="text-slate-600">Artículos activos:</span>
+ <strong class="text-slate-900">{{ plan.unlimitedProducts ? 'Ilimitados' : plan.maxProducts }}</strong>
+</div>
+ <div class="flex justify-between">
+ <span class="text-slate-600">Usuarios internos:</span>
+ <strong class="text-slate-900">{{ plan.unlimitedUsers ? 'Ilimitados' : plan.maxInternalUsers }}</strong>
+</div>
+</div>
+
+ <!-- Features badge -->
+ <div class="pt-2 flex flex-wrap gap-1">
+ @if (plan.enabledFeatures?.includes('CUSTOM_ROLES')) {
+ <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200">
+ Roles personalizados
+ </span>
+ }
+ @if (plan.enabledFeatures?.includes('REPORTS')) {
+ <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
+ Reportes
+ </span>
+ }
+</div>
+
+ <!-- Precios disponibles -->
+ <div class="pt-3 border-t border-slate-100">
+ @if (plan.priceOptions && plan.priceOptions.length > 0) {
+ <div class="text-xs text-slate-600 space-y-1">
+ <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Tarifas disponibles:</span>
+ @for (opt of plan.priceOptions; track opt.id) {
+ <div class="flex justify-between text-xs">
+ <span>{{ opt.periodQuantity }} {{ opt.periodUnit === 'DAYS' ? 'días' : (opt.periodUnit === 'YEARS' ? 'año(s)' : 'mes(es)') }}:</span>
+ <strong class="text-slate-900">${{ opt.price }} {{ opt.currency }}</strong>
+</div>
+ }
+</div>
+ } @else if (plan.code === 'FREE') {
+ <div class="text-xs font-bold text-slate-900">
+ Plan sin costo adicional
+</div>
+ } @else {
+ <div class="text-xs font-semibold text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-xl border border-amber-200">
+ Precio no configurado
+</div>
+ }
+</div>
+</div>
+
+ <div class="pt-6">
+ @if (isCurrentPlan(plan.code)) {
+ <button
+ type="button"
+ (click)="initiatePlanChange(plan)"
+ class="w-full py-2.5 rounded-xl text-xs font-semibold text-sky-900 bg-sky-100 hover:bg-sky-200 border border-sky-300 transition-colors">
+ Renovar Suscripción
+ </button>
+ } @else {
+ <button
+ type="button"
+ [disabled]="isPaidPlanWithoutPrices(plan)"
+ (click)="initiatePlanChange(plan)"
+ class="w-full py-2.5 rounded-xl text-xs font-bold transition-colors shadow-sm"
+ [class.text-white]="!isPaidPlanWithoutPrices(plan)"
+ [class.bg-sky-800]="!isPaidPlanWithoutPrices(plan)"
+ [class.hover:bg-sky-900]="!isPaidPlanWithoutPrices(plan)"
+ [class.bg-slate-200]="isPaidPlanWithoutPrices(plan)"
+ [class.text-slate-500]="isPaidPlanWithoutPrices(plan)"
+ [class.cursor-not-allowed]="isPaidPlanWithoutPrices(plan)">
+ @if (isPaidPlanWithoutPrices(plan)) {
+ Precio no configurado
+ } @else {
+ Elegir {{ getPlanCommercialName(plan.code) }}
+ }
+ </button>
+ }
+</div>
+</div>
+ }
+</div>
+</div>
+
+ <!-- SECCIÓN: Historial de Suscripciones -->
+ @if (isAdmin()) {
+ <div class="glass-card p-6 sm:p-8 rounded-3xl space-y-6">
+ <div class="flex items-center justify-between">
+ <div>
+ <span class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 inline-block">Historial de Suscripción</span>
+ <h3 class="text-xl font-bold text-slate-900 tracking-tight">Registro de Suscripciones de la Empresa</h3>
+</div>
+ <span class="text-xs text-slate-600 font-semibold">{{ subscriptions().length }} registros</span>
+</div>
+
+ @if (subscriptions().length === 0) {
+ <p class="text-sm text-slate-500 text-center py-8">No hay registros de suscripción disponibles.</p>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-left text-xs text-slate-700">
+ <thead class="bg-slate-100 border-b text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+ <tr>
+ <th class="py-3 px-4">Plan Contratado</th>
+ <th class="py-3 px-4">Duración</th>
+ <th class="py-3 px-4">Precio Contratado</th>
+ <th class="py-3 px-4">Fecha Inicio</th>
+ <th class="py-3 px-4">Fecha Vencimiento</th>
+ <th class="py-3 px-4">Estado</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (sub of subscriptions(); track sub.id) {
+ <tr class="hover: transition-colors">
+ <td class="py-3 px-4 font-bold text-slate-900">
+ {{ getPlanCommercialName(sub.planCode) }}
+ <span class="block text-[11px] text-slate-500 font-normal font-mono">{{ sub.planCode }}</span>
+ </td>
+ <td class="py-3 px-4 font-medium text-slate-800">
+ {{ formatSubscriptionDuration(sub) }}
+ </td>
+ <td class="py-3 px-4 font-mono font-bold text-slate-900">
+ {{ formatSubscriptionPrice(sub) }}
+ </td>
+ <td class="py-3 px-4 font-mono text-slate-700">
+ {{ sub.startsAt | date:'mediumDate' }}
+ </td>
+ <td class="py-3 px-4 font-mono text-slate-700">
+ {{ formatSubscriptionEndsAt(sub) }}
+ </td>
+ <td class="py-3 px-4">
+ <span class="px-2.5 py-1 rounded-full text-xs font-semibold border" [class]="getStatusBadgeClass(sub.status)">
+ {{ getStatusLabel(sub.status) }}
+ </span>
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+</div>
+ }
+</div>
+ }
+
+ }
+ }
+
+ <!-- =============================================================== -->
+ <!-- ── TAB 2: CONFIGURACIÓN DE EMPRESA (TENANT SETTINGS) ───────── -->
+ <!-- =============================================================== -->
+ @if (activeTab() === 'settings') {
+ <div class="glass-card p-6 sm:p-8 rounded-3xl space-y-6">
+ <div class="pb-6 border-b border-slate-200">
+ <span class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1 inline-block">Configuración de la empresa</span>
+ <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Parámetros Operativos de la Empresa</h2>
+ <p class="text-sm text-slate-600 mt-1">Configura la moneda oficial, zona horaria, formato de fecha, logotipo y datos fiscales de tu empresa.</p>
+</div>
+
+ @if (settingsSuccess()) {
+ <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-semibold">
+ {{ settingsSuccess() }}
+</div>
+ }
+
+ @if (settingsError()) {
+ <div class="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-sm font-semibold">
+ {{ settingsError() }}
+</div>
+ }
+
+ @if (loadingSettings()) {
+ <div class="p-12 text-center text-slate-600">
+ <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-sky-800 border-t-transparent mb-2">
+</div>
+ <p class="text-sm">Cargando parámetros de la empresa...</p>
+</div>
+ } @else {
+ <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="space-y-6">
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+ <!-- Razón Social -->
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+ Razón Social *
+ </label>
+ <input
+ type="text"
+ formControlName="legalName"
+ placeholder="Ej: Panificadora Central S.A."
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input" />
+</div>
+
+ <!-- Nombre Comercial -->
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+ Nombre Comercial
+ </label>
+ <input
+ type="text"
+ formControlName="tradeName"
+ placeholder="Ej: Pan Central"
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input" />
+</div>
+
+ <!-- NIT -->
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+ NIT / Identificación Fiscal
+ </label>
+ <input
+ type="text"
+ formControlName="nit"
+ placeholder="Ej: 1028374029"
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input" />
+</div>
+
+ <!-- Sector Industrial -->
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+ Sector de Manufactura
+ </label>
+ <input
+ type="text"
+ formControlName="manufacturingSector"
+ placeholder="Ej: Alimentos, Textil, Metalmecánica..."
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input" />
+</div>
+
+ <!-- Moneda -->
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+ Moneda Oficial (ISO 4217) *
+ </label>
+ <select
+ formControlName="currency"
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input">
+ <option value="USD">USD — Dólar Estadounidense</option>
+ <option value="BOB">BOB — Boliviano</option>
+ <option value="EUR">EUR — Euro</option>
+ </select>
+</div>
+
+ <!-- Zona Horaria -->
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+ Zona Horaria *
+ </label>
+ <select
+ formControlName="timezone"
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input">
+ <option value="America/La_Paz">America/La_Paz (UTC-4)</option>
+ <option value="America/Lima">America/Lima (UTC-5)</option>
+ <option value="America/Buenos_Aires">America/Buenos_Aires (UTC-3)</option>
+ <option value="UTC">UTC (Tiempo Universal Coordinado)</option>
+ </select>
+</div>
+
+ <!-- Formato Fecha -->
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+ Formato de Fecha *
+ </label>
+ <select
+ formControlName="dateFormat"
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input">
+ <option value="YYYY-MM-DD">YYYY-MM-DD (2026-10-29)</option>
+ <option value="DD/MM/YYYY">DD/MM/YYYY (29/10/2026)</option>
+ <option value="MM/DD/YYYY">MM/DD/YYYY (10/29/2026)</option>
+ </select>
+</div>
+
+ <!-- Ubicación física y Mapa Manual OpenStreetMap (Leaflet) -->
+ <div class="md:col-span-2 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+ <div>
+ <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+ <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+ Ubicación de la Tienda y Mapa (Manual)
+ </h3>
+ <p class="text-xs text-slate-500 mt-0.5">
+ Fija manualmente el pin en el mapa para mostrarlo en tu catálogo y en los pedidos. Si no fijas coordenadas, solo se mostrará la dirección en texto.
+ </p>
+ </div>
+ <div class="space-y-4">
+ <div>
+ <label class="block text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-1.5">
+ Dirección en texto de la tienda (opcional)
+ </label>
+ <input
+ type="text"
+ formControlName="address"
+ placeholder="Ej: Av. Banzer Km 5, Calle Los Pinos #120, Santa Cruz"
+ class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input" />
+ </div>
+
+ <app-store-location-map
+ mode="picker"
+ heightClass="h-72"
+ [latitude]="settingsForm.get('latitude')?.value"
+ [longitude]="settingsForm.get('longitude')?.value"
+ [storeName]="settingsForm.get('tradeName')?.value || settingsForm.get('legalName')?.value || 'Mi Tienda'"
+ [address]="settingsForm.get('address')?.value"
+ (locationChange)="onMapLocationChange($event)" />
+ </div>
+ </div>
+
+ <!-- Identidad Visual Comercial: Logotipo y Portada -->
+ <div class="md:col-span-2 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-5">
+ <div>
+ <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+ <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+ Identidad Visual de la Tienda (Logotipo y Portada)
+ </h3>
+ <p class="text-xs text-slate-500 mt-0.5">
+ Estas imágenes identifican a tu empresa en el selector de tiendas, el encabezado y el catálogo público comercial (/negocios).
+ </p>
+</div>
+
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+ <!-- Logotipo (1:1) -->
+ <div class="p-4 rounded-2xl dark:border-slate-800 glass-subcard dark:bg-slate-900/40 space-y-3">
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Logotipo Comercial (1:1)</span>
+ <span class="text-[10px] text-slate-400">JPG, PNG o WebP (Máx. 2MB)</span>
+</div>
+
+ <div class="flex items-center gap-4">
+ <div class="w-16 h-16 rounded-2xl glass-card dark:bg-slate-950 border border-slate-300 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0 p-1 ">
+ @if (settingsForm.get('logoUrl')?.value) {
+ <img [src]="resolveMediaUrl(settingsForm.get('logoUrl')?.value)" class="w-full h-full object-contain" alt="Logo de tienda" />
+ } @else {
+ <span class="text-xs text-slate-400 font-bold">Sin logo</span>
+ }
+</div>
+
+ <div class="flex-1 space-y-2">
+ <div class="flex items-center gap-2">
+ <label class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-800 hover:bg-sky-900 text-white cursor-pointer transition-colors shadow-xs flex items-center gap-1.5">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+ </svg>
+ <span>{{ uploadingLogo() ? 'Subiendo...' : 'Subir Logotipo' }}</span>
+ <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onLogoFileSelected($event)" class="hidden" [disabled]="uploadingLogo()" />
+ </label>
+</div>
+
+ <!-- Presets de Avatares -->
+ <div class="flex items-center gap-1.5 pt-1">
+ <span class="text-[10px] text-slate-400 font-medium">Presets:</span>
+ <div class="flex items-center gap-1">
+ @for (av of defaultAvatars.slice(0, 5); track av.id) {
+ <button
+ type="button"
+ (click)="setPresetLogo(av.url)"
+ [class.ring-2]="settingsForm.get('logoUrl')?.value === av.url"
+ class="w-6 h-6 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 ring-sky-500 hover:scale-105 transition-all p-0.5 bg-white dark:bg-slate-900"
+ [title]="av.name">
+ <img [src]="resolveMediaUrl(av.url)" class="w-full h-full object-contain" [alt]="av.name" />
+ </button>
+ }
+</div>
+</div>
+</div>
+</div>
+</div>
+
+ <!-- Portada / Banner (16:5) -->
+ <div class="p-4 rounded-2xl dark:border-slate-800 glass-subcard dark:bg-slate-900/40 space-y-3">
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Portada / Banner (16:5)</span>
+ <span class="text-[10px] text-slate-400">JPG, PNG o WebP (Máx. 5MB)</span>
+</div>
+
+ <div class="space-y-2">
+ <div class="h-16 rounded-xl bg-slate-900 border border-slate-300 dark:border-slate-700 overflow-hidden relative shadow-xs">
+ @if (settingsForm.get('bannerUrl')?.value) {
+ <img [src]="resolveMediaUrl(settingsForm.get('bannerUrl')?.value)" class="w-full h-full object-cover" alt="Banner de tienda" />
+ } @else {
+ <div class="w-full h-full flex items-center justify-center text-xs text-slate-400">Sin portada
+</div>
+ }
+</div>
+
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+ <div class="flex items-center gap-1.5">
+ <span class="text-[10px] text-slate-400 font-medium">Presets:</span>
+ <div class="flex items-center gap-1">
+ @for (bn of defaultBanners.slice(0, 4); track bn.id) {
+ <button
+ type="button"
+ (click)="setPresetBanner(bn.url)"
+ [class.ring-2]="settingsForm.get('bannerUrl')?.value === bn.url"
+ class="w-8 h-5 rounded-md overflow-hidden border border-slate-300 dark:border-slate-700 ring-sky-500 hover:scale-105 transition-all bg-slate-900"
+ [title]="bn.name">
+ <img [src]="resolveMediaUrl(bn.url)" class="w-full h-full object-cover" [alt]="bn.name" />
+ </button>
+ }
+</div>
+</div>
+
+ <label class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer transition-colors shadow-xs flex items-center gap-1.5 self-start sm:self-auto">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+ </svg>
+ <span>{{ uploadingBanner() ? 'Subiendo...' : 'Subir Portada' }}</span>
+ <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onBannerFileSelected($event)" class="hidden" [disabled]="uploadingBanner()" />
+ </label>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+ <div class="pt-6 border-t border-slate-200 flex justify-end">
+ <button
+ type="submit"
+ [disabled]="savingSettings() || settingsForm.invalid"
+ class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-sky-800 hover:bg-sky-900 shadow-sm transition-colors disabled:opacity-50 flex items-center gap-2">
+ @if (savingSettings()) {
+ <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin">
+</div>
+ Guardando...
+ } @else {
+ Guardar Configuración
+ }
+ </button>
+</div>
+ </form>
+
+ <!-- Panel de Visibilidad en Marketplace / Directorio Comercial (/negocios) -->
+ <div class="mt-8 pt-6 border-t border-slate-200 space-y-4">
+ <div class="flex items-center gap-2">
+ <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-800 flex items-center justify-center font-bold text-sm">
+ 🏪
+</div>
+ <div>
+ <h3 class="text-sm font-bold text-slate-900">Visibilidad en Directorio de Negocios (/negocios)</h3>
+ <p class="text-xs text-slate-500">Requisitos indispensables para que tu tienda aparezca en el directorio público del SaaS.</p>
+</div>
+</div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+ <div class="p-3 rounded-2xl glass-subcard space-y-1">
+ <div class="flex items-center gap-1.5 font-bold text-slate-900">
+ <span class="text-emerald-600">✓</span> 1. Organización Activa
+</div>
+ <p class="text-[11px] text-slate-500">La organización debe estar en estado activo en la plataforma.</p>
+</div>
+
+ <div class="p-3 rounded-2xl glass-subcard space-y-1">
+ <div class="flex items-center gap-1.5 font-bold text-slate-900">
+ <span class="text-emerald-600">✓</span> 2. Suscripción Vigente
+</div>
+ <p class="text-[11px] text-slate-500">Plan comercial activo (sin vencimiento ni suspensión).</p>
+</div>
+
+ <div class="p-3 rounded-2xl glass-subcard space-y-1">
+ <div class="flex items-center gap-1.5 font-bold text-slate-900">
+ <span class="text-emerald-600">✓</span> 3. Límites en Cumplimiento
+</div>
+ <p class="text-[11px] text-slate-500">El uso de sucursales, almacenes y catálogo no debe exceder el cupo.</p>
+</div>
+
+ <div class="p-3 rounded-2xl glass-subcard space-y-1">
+ <div class="flex items-center gap-1.5 font-bold text-slate-900">
+ <span class="text-sky-600">ℹ</span> 4. Catálogo Público
+</div>
+ <p class="text-[11px] text-slate-500">La opción de catálogo web público debe estar activada.</p>
+</div>
+
+ <div class="p-3 rounded-2xl glass-subcard space-y-1">
+ <div class="flex items-center gap-1.5 font-bold text-slate-900">
+ <span class="text-amber-600">⏱</span> 5. Moderación de Perfil
+</div>
+ <p class="text-[11px] text-slate-500">Perfil público aprobado por moderación de la plataforma (APPROVED).</p>
+</div>
+</div>
+</div>
+ }
+</div>
+ }
+
+ <!-- =============================================================== -->
+ <!-- ── TAB 3: UNIDADES DE MEDIDA (UOM) ─────────────────────────── -->
+ <!-- =============================================================== -->
+ @if (activeTab() === 'uom') {
+ <div class="glass-card p-6 sm:p-8 rounded-3xl space-y-6">
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+ <div>
+ <span class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-1 inline-block">Unidades de medida</span>
+ <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Catálogo de Unidades de Medida</h2>
+ <p class="text-sm text-slate-600 mt-1">Unidades estándar para cuantificar materias primas, productos y consumos de producción.</p>
+</div>
+
+ <button
+ id="new-uom-btn"
+ type="button"
+ (click)="openCreateUomModal()"
+ class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-sky-800 hover:bg-sky-900 shadow-sm transition-colors flex items-center gap-2 self-start sm:self-auto">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Nueva Unidad
+ </button>
+</div>
+
+ @if (uomSuccess()) {
+ <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-semibold">
+ {{ uomSuccess() }}
+</div>
+ }
+
+ @if (loadingUom()) {
+ <div class="p-12 text-center text-slate-600">
+ <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-sky-800 border-t-transparent mb-2">
+</div>
+ <p class="text-sm">Cargando unidades de medida...</p>
+</div>
+ } @else if (unitsOfMeasure().length === 0) {
+ <div class="p-12 text-center text-slate-500">
+ <p class="text-sm">No existen unidades de medida configuradas para esta empresa.</p>
+</div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-left text-xs text-slate-700">
+ <thead class="bg-slate-100 border-b text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+ <tr>
+ <th class="py-3 px-4">Nombre</th>
+ <th class="py-3 px-4">Símbolo</th>
+ <th class="py-3 px-4">Descripción</th>
+ <th class="py-3 px-4">Código (Soporte)</th>
+ <th class="py-3 px-4 text-center">Estado</th>
+ <th class="py-3 px-4 text-right">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (u of unitsOfMeasure(); track u.id) {
+ <tr class="hover: transition-colors">
+ <td class="py-3 px-4 text-slate-900 font-bold text-sm">{{ u.name }}</td>
+ <td class="py-3 px-4 font-mono font-semibold text-slate-800 text-xs">{{ u.symbol || '—' }}</td>
+ <td class="py-3 px-4 text-slate-600 text-xs">{{ u.description || '—' }}</td>
+ <td class="py-3 px-4 font-mono text-[11px] text-slate-500">{{ u.code }}</td>
+ <td class="py-3 px-4 text-center">
+ <span
+ class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+ [class.bg-emerald-50]="u.active"
+ [class.text-emerald-800]="u.active"
+ [class.border-emerald-300]="u.active"
+ [class.bg-slate-100]="!u.active"
+ [class.text-slate-600]="!u.active"
+ [class.border-slate-300]="!u.active">
+ {{ u.active ? 'Activa' : 'Inactiva' }}
+ </span>
+ </td>
+ <td class="py-3 px-4 text-right space-x-2">
+ <button
+ type="button"
+ (click)="openEditUomModal(u)"
+ class="text-sky-800 hover:text-sky-950 font-bold text-xs">
+ Editar
+ </button>
+ <button
+ type="button"
+ (click)="toggleUomStatus(u)"
+ class="text-xs font-bold"
+ [class.text-rose-700]="u.active"
+ [class.hover:text-rose-900]="u.active"
+ [class.text-emerald-700]="!u.active"
+ [class.hover:text-emerald-900]="!u.active">
+ {{ u.active ? 'Desactivar' : 'Activar' }}
+ </button>
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+</div>
+ }
+</div>
+ }
+
+ <!-- ── MODAL UOM: Crear / Editar Unidad de Medida ──────────────── -->
+ @if (showUomModal()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 ">
+ <div class="glass-modal modal-enter rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+ <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+ <h3 class="text-base font-bold text-slate-900">
+ {{ editingUomId() ? 'Editar Unidad de Medida' : 'Nueva Unidad de Medida' }}
+ </h3>
+ <button type="button" (click)="closeUomModal()" class="text-slate-400 hover:text-slate-700 p-1">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+</div>
+
+ <form [formGroup]="uomForm" (ngSubmit)="saveUom()" class="space-y-4">
+ <div>
+ <label class="block text-xs font-bold text-slate-800 mb-1">Nombre Comercial *</label>
+ <input
+ type="text"
+ formControlName="name"
+ placeholder="Ej: Kilogramo, Litro, Metro..."
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input" />
+</div>
+
+ <div>
+ <label class="block text-xs font-bold text-slate-800 mb-1">Símbolo</label>
+ <input
+ type="text"
+ formControlName="symbol"
+ placeholder="Ej: kg, l, m..."
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white font-mono" />
+</div>
+
+ <div>
+ <label class="block text-xs font-bold text-slate-800 mb-1">Código Identificador *</label>
+ <input
+ type="text"
+ formControlName="code"
+ [disabled]="!!editingUomId()"
+ placeholder="Ej: KG, LTR, MTR..."
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 text-slate-900 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white font-mono" />
+</div>
+
+ <div>
+ <label class="block text-xs font-bold text-slate-800 mb-1">Descripción</label>
+ <textarea
+ formControlName="description"
+ rows="2"
+ placeholder="Descripción de la magnitud o uso..."
+ class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 glass-input"></textarea>
+</div>
+
+ <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+ <button
+ type="button"
+ (click)="closeUomModal()"
+ class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+ Cancelar
+ </button>
+ <button
+ type="submit"
+ [disabled]="savingUom() || uomForm.invalid"
+ class="px-4 py-2 text-xs font-bold text-white bg-sky-800 hover:bg-sky-900 rounded-lg transition-colors disabled:opacity-50">
+ {{ savingUom() ? 'Guardando...' : (editingUomId() ? 'Actualizar' : 'Registrar') }}
+ </button>
+</div>
+ </form>
+</div>
+</div>
+ }
+
+ <!-- ── MODAL FLUJO 4 PASOS: Cambiar / Renovar Plan ─────────────── -->
+ @if (showConfirmModal()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 ">
+ <div class="glass-modal modal-enter rounded-2xl shadow-2xl max-w-xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+
+ <!-- Header Modal -->
+ <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+ <div>
+ <span class="text-xs font-bold uppercase tracking-wider text-sky-800 block">Flujo de Contratación y Renovación</span>
+ <h3 class="text-xl font-bold text-slate-900 mt-0.5">Suscripción al {{ getPlanCommercialName(selectedPlan()?.code) }}</h3>
+</div>
+ <button type="button" (click)="closeConfirmModal()" class="text-slate-400 hover:text-slate-700 p-1">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+</div>
+
+ <!-- Paso 1: Plan Seleccionado -->
+ <div class="glass-subcard p-4 rounded-xl ">
+ <div class="flex items-center justify-between">
+ <div>
+ <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Paso 1: Plan Seleccionado</span>
+ <h4 class="text-base font-bold text-slate-900 mt-0.5">{{ getPlanCommercialName(selectedPlan()?.code) }}</h4>
+</div>
+ <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-100 text-sky-900 border border-sky-300">
+ {{ selectedPlan()?.code }}
+ </span>
+</div>
+ <p class="text-xs text-slate-600 mt-1">{{ selectedPlan()?.description || 'Capacidades comerciales y operativas para tu empresa' }}</p>
+</div>
+
+ <!-- Paso 2: Elegir Duración / Opción de Precio -->
+ <div class="space-y-2">
+ <span class="text-xs font-bold uppercase tracking-wider text-slate-700 block">Paso 2: Elige la duración del período</span>
+ @if (selectedPlan()?.priceOptions && selectedPlan()!.priceOptions!.length > 0) {
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+ @for (opt of selectedPlan()!.priceOptions!; track opt.id) {
+ <label
+ (click)="selectOption(opt)"
+ class="flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all text-xs"
+ [class.border-sky-800]="selectedPriceOption()?.id === opt.id"
+ [class.bg-sky-50]="selectedPriceOption()?.id === opt.id"
+ [class.border-slate-200]="selectedPriceOption()?.id !== opt.id"
+ [class.hover:border-slate-300]="selectedPriceOption()?.id !== opt.id">
+ <div>
+ <span class="font-bold text-slate-900 block text-sm">
+ {{ opt.periodQuantity }} {{ opt.periodUnit === 'DAYS' ? 'días' : (opt.periodUnit === 'YEARS' ? 'año(s)' : 'mes(es)') }}
+ </span>
+ <span class="text-slate-600 text-[11px]">Facturación por período</span>
+</div>
+ <div class="text-right">
+ <span class="text-base font-extrabold text-slate-900 font-mono">${{ opt.price }}</span>
+ <span class="text-[10px] text-slate-500 block">{{ opt.currency }}</span>
+</div>
+ </label>
+ }
+</div>
+ } @else {
+ <div class="p-3 rounded-xl glass-subcard text-xs text-slate-700">
+ Plan Gratuito: Renovación estándar continua sin cargo.
+</div>
+ }
+</div>
+
+ <!-- Paso 3: Resumen Contractual y Estado Esperado -->
+ <div class="space-y-3 glass-subcard p-4 rounded-xl text-xs">
+ <span class="font-bold uppercase tracking-wider text-slate-700 block text-[11px]">Paso 3: Resumen del Contrato y Fechas</span>
+
+ <div class="grid grid-cols-2 gap-3 text-slate-700">
+ <div>
+ <span class="text-slate-500 block text-[11px]">Tarifa contratada:</span>
+ <strong class="text-slate-900 text-sm font-mono">
+ ${{ selectedPriceOption()?.price || 0 }} {{ selectedPriceOption()?.currency || 'USD' }}
+ </strong>
+</div>
+ <div>
+ <span class="text-slate-500 block text-[11px]">Duración:</span>
+ <strong class="text-slate-900">
+ {{ formatPeriodString(selectedPriceOption()?.periodUnit, selectedPriceOption()?.periodQuantity) }}
+ </strong>
+</div>
+ <div>
+ <span class="text-slate-500 block text-[11px]">Fecha de inicio:</span>
+ <span class="font-mono text-slate-800">Hoy (Inmediato)</span>
+</div>
+ <div>
+ <span class="text-slate-500 block text-[11px]">Fecha de vencimiento:</span>
+ <span class="font-mono font-bold text-slate-900">
+ {{ calculateEstimatedEndsAt(selectedPriceOption()?.periodUnit, selectedPriceOption()?.periodQuantity) | date:'mediumDate' }}
+ </span>
+</div>
+</div>
+
+ <!-- Advertencia de exceso si aplica -->
+ @if (getExceededWarnings(selectedPlan()).length > 0) {
+ <div class="mt-3 p-3 rounded-lg bg-amber-100/70 border border-amber-300 text-amber-950 text-xs space-y-1">
+ <span class="font-bold block">⚠️ Tu uso actual supera los límites de este plan:</span>
+ <ul class="list-disc list-inside space-y-0.5">
+ @for (w of getExceededWarnings(selectedPlan()); track w) {
+ <li>{{ w }}</li>
+ }
+ </ul>
+ <p class="text-[11px] text-amber-900 mt-1">
+ Puedes contratarlo sin pérdida de datos. La empresa quedará en estado <strong>Restringido por límites de plan</strong> hasta regularizar los excesos.
+ </p>
+</div>
+ }
+</div>
+
+ <!-- Paso 4: Confirmación -->
+ <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+ <button
+ type="button"
+ [disabled]="actionLoading()"
+ (click)="closeConfirmModal()"
+ class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+ Cancelar
+ </button>
+ <button
+ type="button"
+ [disabled]="actionLoading()"
+ (click)="confirmPlanChange()"
+ class="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-sky-800 hover:bg-sky-900 shadow-md transition-colors flex items-center gap-2">
+ @if (actionLoading()) {
+ <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin">
+</div>
+ <span>Confirmando...</span>
+ } @else {
+ <span>Paso 4: Confirmar y Contratar</span>
+ }
+ </button>
+</div>
+</div>
+</div>
+ }
+
+ <!-- ── MODAL Éxito Cambio de Plan ───────────────────────────────── -->
+ @if (showSuccessModal()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 ">
+ <div class="glass-modal modal-enter rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 space-y-5 text-center">
+ <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 mx-auto flex items-center justify-center font-bold text-2xl">
+ ✓
+</div>
+ <div>
+ <h3 class="text-xl font-bold text-slate-900">Suscripción actualizada exitosamente</h3>
+ <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+ Tu nuevo plan ha sido registrado y tus nuevas capacidades se encuentran activas en la plataforma.
+ </p>
+</div>
+ <div class="pt-2">
+ <button
+ type="button"
+ (click)="closeSuccessModal()"
+ class="w-full px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-sky-800 hover:bg-sky-900 shadow-md transition-colors">
+ Aceptar
+ </button>
+</div>
+</div>
+</div>
+ }
+
+<!-- ── MODAL Recorte Interactivo (ImageCropper) ────────────────── -->
+ @if (activeTab() === 'payments' && isAdmin()) {
+ <div class="glass-card p-6 sm:p-8 rounded-3xl space-y-6">
+ <div>
+ <h2 class="text-lg font-bold text-slate-900 dark:text-white">Configuración de Pagos y QR de la Tienda</h2>
+ <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+ Configura el código QR personalizado, datos bancarios y métodos habilitados para cobrar pedidos en el portal de clientes.
+ </p>
+ </div>
+
+ @if (paymentSuccess()) {
+ <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+ {{ paymentSuccess() }}
+ </div>
+ }
+ @if (paymentError()) {
+ <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+ {{ paymentError() }}
+ </div>
+ }
+
+ <!-- Banner estado pagos online -->
+ @if (onlinePaymentsEnabled()) {
+ <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs flex items-start gap-3">
+ <span class="font-bold text-base leading-none">✓</span>
+ <div>
+ <p class="font-bold">Pagos online habilitados</p>
+ <p class="mt-0.5 text-[11px] opacity-90">Tu tienda tiene QR abierto y número de tarjeta/cuenta destino configurados. Los clientes pueden pagar por QR, transferencia, pasarela de tarjeta o efectivo contra entrega.</p>
+ </div>
+ </div>
+ } @else {
+ <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200 text-xs flex items-start gap-3">
+ <span class="font-bold text-base leading-none">!</span>
+ <div>
+ <p class="font-bold">Pagos online deshabilitados temporalmente (solo Efectivo contra entrega)</p>
+ <p class="mt-0.5 text-[11px] opacity-90">
+ Para aceptar pagos online debes configurar ambos requisitos:
+ <strong>1) Imagen de QR abierto (sin monto)</strong> y
+ <strong>2) Número de tarjeta o cuenta destino para depósitos</strong>.
+ Mientras falte alguno, los clientes verán únicamente «Efectivo al momento de la entrega».
+ </p>
+ </div>
+ </div>
+ }
+
+ <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+ <!-- QR Personalizado -->
+ <div class="glass-subcard p-5 rounded-2xl space-y-4">
+ <div>
+ <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white">QR Abierto de Cobro (sin monto)</h3>
+ <p class="text-[11px] text-slate-500 mt-0.5">JPG, PNG o WEBP · hasta 25 MB</p>
+ </div>
+ <div class="aspect-square w-full max-w-[220px] mx-auto rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 overflow-hidden flex items-center justify-center">
+ @if (qrPreviewUrl()) {
+ <img [src]="resolveQrPreview(qrPreviewUrl())" alt="QR de cobro de la tienda" class="w-full h-full object-contain p-2" />
+ } @else {
+ <span class="text-xs text-slate-400 text-center px-4">Aún no has cargado un código QR</span>
+ }
+ </div>
+ <label class="lg-btn-secondary w-full py-2 px-3 text-xs font-semibold text-center cursor-pointer block">
+ <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onQrFileSelected($event)" class="sr-only" />
+ {{ selectedQrFile() ? 'Cambiar imagen QR seleccionada' : 'Subir QR personalizado' }}
+ </label>
+ </div>
+
+ <!-- Datos bancarios y métodos -->
+ <form [formGroup]="paymentForm" (ngSubmit)="savePaymentConfig()" class="lg:col-span-2 space-y-4">
+ <div class="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800">
+ <label class="block text-xs font-bold text-sky-950 dark:text-sky-200 mb-1">
+ Número de Tarjeta / Cuenta Destino para Depósitos *
+ </label>
+ <input
+ type="text"
+ formControlName="cardAccount"
+ (input)="cardAccountValue.set($any($event.target).value)"
+ placeholder="Ej. 4532 •••• •••• 1234 o CTA-1000234567"
+ class="glass-input w-full text-xs px-3 py-2.5 rounded-xl font-mono" />
+ <p class="text-[11px] text-sky-800/80 dark:text-sky-300/80 mt-1">
+ Requerido junto al QR abierto para habilitar pagos online con tarjeta y QR.
+ </p>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Banco / Entidad</label>
+ <input type="text" formControlName="bankName" placeholder="Ej. Banco Unión / BNB" class="glass-input w-full text-xs px-3 py-2.5 rounded-xl" />
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Número de Cuenta (confirmación) *</label>
+ <input
+ type="text"
+ formControlName="accountNumber"
+ (input)="accountNumberValue.set($any($event.target).value)"
+ placeholder="Debe coincidir con el número de tarjeta / cuenta destino"
+ class="glass-input w-full text-xs px-3 py-2.5 rounded-xl font-mono"
+ [class.border-rose-500]="!accountsMatch()" />
+ </div>
+ </div>
+ @if (!accountsMatch()) {
+ <div role="alert" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold">
+ El Número de Tarjeta / Cuenta Destino y el Número de Cuenta deben coincidir exactamente (ignorando espacios o guiones).
+ </div>
+ }
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Titular de la Cuenta</label>
+ <input type="text" formControlName="accountHolder" placeholder="Razón social o titular" class="glass-input w-full text-xs px-3 py-2.5 rounded-xl" />
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Instrucciones para el cliente</label>
+ <textarea formControlName="instructions" rows="3" placeholder="Ej. Envía tu comprobante indicando tu código de pedido..." class="glass-input w-full text-xs px-3 py-2.5 rounded-xl"></textarea>
+ </div>
+
+ <div class="space-y-2">
+ <span class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Métodos de pago habilitados</span>
+ <div class="flex flex-wrap gap-2">
+ <button type="button" (click)="togglePaymentMethod('QR_BANK')"
+ class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
+ [class.bg-sky-700]="enabledPaymentMethods().includes('QR_BANK')"
+ [class.text-white]="enabledPaymentMethods().includes('QR_BANK')"
+ [class.border-sky-700]="enabledPaymentMethods().includes('QR_BANK')"
+ [class.text-slate-700]="!enabledPaymentMethods().includes('QR_BANK')"
+ [class.border-slate-300]="!enabledPaymentMethods().includes('QR_BANK')">
+ QR Bancario
+ </button>
+ <button type="button" (click)="togglePaymentMethod('BANK_TRANSFER')"
+ class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
+ [class.bg-sky-700]="enabledPaymentMethods().includes('BANK_TRANSFER')"
+ [class.text-white]="enabledPaymentMethods().includes('BANK_TRANSFER')"
+ [class.border-sky-700]="enabledPaymentMethods().includes('BANK_TRANSFER')"
+ [class.text-slate-700]="!enabledPaymentMethods().includes('BANK_TRANSFER')"
+ [class.border-slate-300]="!enabledPaymentMethods().includes('BANK_TRANSFER')">
+ Transferencia Bancaria
+ </button>
+ <button type="button" (click)="togglePaymentMethod('GATEWAY_CARD')"
+ class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
+ [class.bg-sky-700]="enabledPaymentMethods().includes('GATEWAY_CARD')"
+ [class.text-white]="enabledPaymentMethods().includes('GATEWAY_CARD')"
+ [class.border-sky-700]="enabledPaymentMethods().includes('GATEWAY_CARD')"
+ [class.text-slate-700]="!enabledPaymentMethods().includes('GATEWAY_CARD')"
+ [class.border-slate-300]="!enabledPaymentMethods().includes('GATEWAY_CARD')">
+ Pasarela con Tarjeta
+ </button>
+ <button type="button" (click)="togglePaymentMethod('CASH_ON_DELIVERY')"
+ class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors"
+ [class.bg-sky-700]="enabledPaymentMethods().includes('CASH_ON_DELIVERY')"
+ [class.text-white]="enabledPaymentMethods().includes('CASH_ON_DELIVERY')"
+ [class.border-sky-700]="enabledPaymentMethods().includes('CASH_ON_DELIVERY')"
+ [class.text-slate-700]="!enabledPaymentMethods().includes('CASH_ON_DELIVERY')"
+ [class.border-slate-300]="!enabledPaymentMethods().includes('CASH_ON_DELIVERY')">
+ Efectivo contra entrega
+ </button>
+ </div>
+ </div>
+
+ <div class="pt-3 flex justify-end">
+ <button type="submit" [disabled]="savingPayment() || uploadingQr() || !accountsMatch()" class="lg-btn-primary px-6 py-2.5 text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+ {{ savingPayment() || uploadingQr() ? 'Guardando...' : 'Guardar configuración de pagos' }}
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ }
+
+ @if (showModalCropper() && modalCropperImageSrc()) {
+ <app-image-cropper-modal
+ [imageSrc]="modalCropperImageSrc()!"
+ [type]="modalCropperType()"
+ [title]="modalCropperTitle()"
+ (cropped)="onModalImageCropped($event)"
+ (cancelled)="onModalCropCancelled()" />
+ }
+</div>

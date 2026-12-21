@@ -1,0 +1,409 @@
+<div
+ (click)="close()"
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 overflow-y-auto"
+ role="dialog"
+ aria-modal="true"
+ aria-labelledby="profile-modal-title">
+
+ <div
+ (click)="$event.stopPropagation()"
+ class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+
+ <!-- Modal Header -->
+ <div class="flex items-center justify-between px-6 py-4 bg-sky-800 text-white">
+ <div class="flex items-center gap-3">
+ <div class="w-10 h-10 rounded-lg bg-sky-700 flex items-center justify-center text-white shrink-0">
+ <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ </div>
+ <div>
+ <h2 id="profile-modal-title" class="text-base font-semibold text-white tracking-wide">Mi Perfil</h2>
+ <p class="text-xs text-sky-200">Gestión de datos de cuenta y credenciales de acceso</p>
+ </div>
+ </div>
+ <button
+ (click)="close()"
+ type="button"
+ class="text-sky-200 hover:text-white hover:bg-sky-700/60 p-1.5 rounded-lg transition-colors"
+ aria-label="Cerrar modal">
+ <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <!-- Navigation Tabs -->
+ <div class="flex glass-subcard px-6 pt-2">
+ <button
+ (click)="setTab('profile')"
+ type="button"
+ [class]="activeTab() === 'profile'
+ ? 'flex items-center gap-2 px-4 py-2.5 font-medium text-sm text-sky-800 border-b-2 border-sky-800 bg-white rounded-t-lg -mb-px'
+ : 'flex items-center gap-2 px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-t-lg transition-colors'">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+ </svg>
+ <span>Datos Personales</span>
+ </button>
+
+ <button
+ (click)="setTab('security')"
+ type="button"
+ [class]="activeTab() === 'security'
+ ? 'flex items-center gap-2 px-4 py-2.5 font-medium text-sm text-sky-800 border-b-2 border-sky-800 bg-white rounded-t-lg -mb-px'
+ : 'flex items-center gap-2 px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-t-lg transition-colors'">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+ </svg>
+ <span>Seguridad y Contraseña</span>
+ </button>
+ </div>
+
+ <!-- Loading State -->
+ @if (loading()) {
+ <div class="flex flex-col items-center justify-center p-12 text-slate-400">
+ <svg class="w-8 h-8 animate-spin text-sky-800 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+ </svg>
+ <span class="text-sm font-medium">Cargando perfil...</span>
+ </div>
+ } @else {
+
+ <!-- TAB 1: DATOS PERSONALES -->
+ @if (activeTab() === 'profile') {
+ <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="p-6 space-y-4">
+
+ <!-- Success Alert -->
+ @if (profileSuccess()) {
+ <div class="flex items-center gap-3 p-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg">
+ <svg class="w-5 h-5 text-emerald-600 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ <span>{{ profileSuccess() }}</span>
+ </div>
+ }
+
+ <!-- Error Alert -->
+ @if (profileError()) {
+ <div class="flex items-center gap-3 p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg">
+ <svg class="w-5 h-5 text-red-600 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+ </svg>
+ <span>{{ profileError() }}</span>
+ </div>
+ }
+
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+ <!-- Read-only Username -->
+ <div>
+ <label class="block text-xs font-medium text-slate-500 mb-1">Nombre de Usuario (Login)</label>
+ <div class="relative">
+ <input
+ type="text"
+ formControlName="username"
+ class="w-full pl-3 pr-8 py-2 text-sm bg-slate-100 border border-slate-200 rounded-lg text-slate-600 cursor-not-allowed select-all" />
+ <div class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-slate-400">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+ </svg>
+ </div>
+ </div>
+ <p class="text-[11px] text-slate-400 mt-1">Identificador de acceso no modificable.</p>
+ </div>
+
+ <!-- Read-only Role -->
+ <div>
+ <label class="block text-xs font-medium text-slate-500 mb-1">Rol en el Sistema</label>
+ <div class="flex items-center h-[38px]">
+ <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {{ getRoleBadgeClass(currentUserData()?.role) }}">
+ {{ getRoleLabel(currentUserData()?.role || 'ROLE_PLANNER') }}
+ </span>
+ </div>
+ <p class="text-[11px] text-slate-400 mt-1">Permisos administrados por el Administrador.</p>
+ </div>
+ </div>
+
+ <!-- Full Name -->
+ <div>
+ <label for="profile-fullname" class="block text-xs font-medium text-slate-700 mb-1">
+ Nombre Completo <span class="text-red-500">*</span>
+ </label>
+ <input
+ id="profile-fullname"
+ type="text"
+ formControlName="fullName"
+ placeholder="Ej. Juan Perez"
+ class="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-slate-800 transition-colors"
+ [class.border-red-400]="profileForm.get('fullName')?.invalid && profileForm.get('fullName')?.touched"
+ [class.border-slate-300]="!profileForm.get('fullName')?.invalid || !profileForm.get('fullName')?.touched" />
+ @if (profileForm.get('fullName')?.invalid && profileForm.get('fullName')?.touched) {
+ <p class="text-xs text-red-600 mt-1">El nombre completo es obligatorio.</p>
+ }
+ </div>
+
+ <!-- Email -->
+ <div>
+ <label for="profile-email" class="block text-xs font-medium text-slate-700 mb-1">
+ Correo Electrónico <span class="text-red-500">*</span>
+ </label>
+ <input
+ id="profile-email"
+ type="email"
+ formControlName="email"
+ placeholder="usuario@empresa.com"
+ class="w-full px-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-slate-800 transition-colors"
+ [class.border-red-400]="profileForm.get('email')?.invalid && profileForm.get('email')?.touched"
+ [class.border-slate-300]="!profileForm.get('email')?.invalid || !profileForm.get('email')?.touched" />
+ @if (profileForm.get('email')?.invalid && profileForm.get('email')?.touched) {
+ <p class="text-xs text-red-600 mt-1">Ingrese una dirección de correo electrónico válida.</p>
+ }
+ </div>
+
+ <!-- Modal Footer -->
+ <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+ <button
+ (click)="close()"
+ type="button"
+ class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+ Cerrar
+ </button>
+ <button
+ type="submit"
+ [disabled]="savingProfile()"
+ class="flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-sky-800 hover:bg-sky-700 active:bg-sky-900 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+ @if (savingProfile()) {
+ <svg class="w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+ </svg>
+ <span>Guardando...</span>
+ } @else {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ </svg>
+ <span>Guardar Cambios</span>
+ }
+ </button>
+ </div>
+ </form>
+ }
+
+ <!-- TAB 2: SEGURIDAD Y CONTRASEÑA -->
+ @if (activeTab() === 'security') {
+ <form [formGroup]="securityForm" (ngSubmit)="submitSecurity()" class="p-6 space-y-4">
+
+ <!-- Success Alert -->
+ @if (securitySuccess()) {
+ <div class="flex items-center gap-3 p-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg">
+ <svg class="w-5 h-5 text-emerald-600 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ <span>{{ securitySuccess() }}</span>
+ </div>
+ }
+
+ <!-- Error Alert -->
+ @if (securityError()) {
+ <div class="flex items-center gap-3 p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg">
+ <svg class="w-5 h-5 text-red-600 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+ </svg>
+ <span>{{ securityError() }}</span>
+ </div>
+ }
+
+ <!-- Current Password -->
+ <div>
+ <label for="current-password" class="block text-xs font-medium text-slate-700 mb-1">
+ Contraseña Actual <span class="text-red-500">*</span>
+ </label>
+ <div class="relative">
+ <input
+ id="current-password"
+ [type]="showCurrentPass() ? 'text' : 'password'"
+ formControlName="currentPassword"
+ placeholder="Ingrese su contraseña actual"
+ class="w-full pl-3 pr-10 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-slate-800 transition-colors"
+ [class.border-red-400]="securityForm.get('currentPassword')?.invalid && securityForm.get('currentPassword')?.touched"
+ [class.border-slate-300]="!securityForm.get('currentPassword')?.invalid || !securityForm.get('currentPassword')?.touched" />
+ <button
+ type="button"
+ (click)="showCurrentPass.set(!showCurrentPass())"
+ class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none"
+ aria-label="Mostrar u ocultar contraseña actual">
+ @if (showCurrentPass()) {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+ </svg>
+ } @else {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ }
+ </button>
+ </div>
+ @if (securityForm.get('currentPassword')?.invalid && securityForm.get('currentPassword')?.touched) {
+ <p class="text-xs text-red-600 mt-1">La contraseña actual es obligatoria.</p>
+ }
+ </div>
+
+ <!-- New Password -->
+ <div>
+ <label for="new-password" class="block text-xs font-medium text-slate-700 mb-1">
+ Nueva Contraseña <span class="text-red-500">*</span>
+ </label>
+ <div class="relative">
+ <input
+ id="new-password"
+ [type]="showNewPass() ? 'text' : 'password'"
+ formControlName="newPassword"
+ placeholder="Ingrese nueva contraseña"
+ class="w-full pl-3 pr-10 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-slate-800 transition-colors"
+ [class.border-red-400]="securityForm.get('newPassword')?.invalid && securityForm.get('newPassword')?.touched"
+ [class.border-slate-300]="!securityForm.get('newPassword')?.invalid || !securityForm.get('newPassword')?.touched" />
+ <button
+ type="button"
+ (click)="showNewPass.set(!showNewPass())"
+ class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none"
+ aria-label="Mostrar u ocultar nueva contraseña">
+ @if (showNewPass()) {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+ </svg>
+ } @else {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ }
+ </button>
+ </div>
+
+ <!-- Password Requirements Checklist -->
+ <div class="mt-2.5 p-2.5 glass-subcard rounded-lg text-xs space-y-1.5">
+ <span class="font-medium text-slate-700 block mb-1">Requisitos de seguridad:</span>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+ <div class="flex items-center gap-1.5" [class.text-emerald-700]="hasMinLength" [class.text-slate-500]="!hasMinLength">
+ <svg class="w-3.5 h-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+ @if (hasMinLength) {
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ } @else {
+ <circle cx="12" cy="12" r="9" />
+ }
+ </svg>
+ <span>Mínimo 8 caracteres</span>
+ </div>
+ <div class="flex items-center gap-1.5" [class.text-emerald-700]="hasUppercase" [class.text-slate-500]="!hasUppercase">
+ <svg class="w-3.5 h-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+ @if (hasUppercase) {
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ } @else {
+ <circle cx="12" cy="12" r="9" />
+ }
+ </svg>
+ <span>Una mayúscula (A-Z)</span>
+ </div>
+ <div class="flex items-center gap-1.5" [class.text-emerald-700]="hasLowercase" [class.text-slate-500]="!hasLowercase">
+ <svg class="w-3.5 h-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+ @if (hasLowercase) {
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ } @else {
+ <circle cx="12" cy="12" r="9" />
+ }
+ </svg>
+ <span>Una minúscula (a-z)</span>
+ </div>
+ <div class="flex items-center gap-1.5" [class.text-emerald-700]="hasNumber" [class.text-slate-500]="!hasNumber">
+ <svg class="w-3.5 h-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+ @if (hasNumber) {
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ } @else {
+ <circle cx="12" cy="12" r="9" />
+ }
+ </svg>
+ <span>Un número (0-9)</span>
+ </div>
+ <div class="flex items-center gap-1.5 sm:col-span-2" [class.text-emerald-700]="hasSpecial" [class.text-slate-500]="!hasSpecial">
+ <svg class="w-3.5 h-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+ @if (hasSpecial) {
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ } @else {
+ <circle cx="12" cy="12" r="9" />
+ }
+ </svg>
+ <span>Un símbolo especial (!&#64;#$%^&*...)</span>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Confirm Password -->
+ <div>
+ <label for="confirm-password" class="block text-xs font-medium text-slate-700 mb-1">
+ Confirmar Nueva Contraseña <span class="text-red-500">*</span>
+ </label>
+ <div class="relative">
+ <input
+ id="confirm-password"
+ [type]="showConfirmPass() ? 'text' : 'password'"
+ formControlName="confirmPassword"
+ placeholder="Repita la nueva contraseña"
+ class="w-full pl-3 pr-10 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 text-slate-800 transition-colors"
+ [class.border-red-400]="(securityForm.get('confirmPassword')?.invalid || securityForm.errors?.['passwordMismatch']) && securityForm.get('confirmPassword')?.touched"
+ [class.border-slate-300]="!(securityForm.get('confirmPassword')?.invalid || securityForm.errors?.['passwordMismatch']) || !securityForm.get('confirmPassword')?.touched" />
+ <button
+ type="button"
+ (click)="showConfirmPass.set(!showConfirmPass())"
+ class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 focus:outline-none"
+ aria-label="Mostrar u ocultar confirmación de contraseña">
+ @if (showConfirmPass()) {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+ </svg>
+ } @else {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ }
+ </button>
+ </div>
+ @if (securityForm.get('confirmPassword')?.touched && securityForm.errors?.['passwordMismatch']) {
+ <p class="text-xs text-red-600 mt-1">Las contraseñas no coinciden.</p>
+ }
+ </div>
+
+ <!-- Modal Footer -->
+ <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+ <button
+ (click)="close()"
+ type="button"
+ class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+ Cerrar
+ </button>
+ <button
+ type="submit"
+ [disabled]="savingSecurity()"
+ class="flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-sky-800 hover:bg-sky-700 active:bg-sky-900 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+ @if (savingSecurity()) {
+ <svg class="w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+ </svg>
+ <span>Cambiando...</span>
+ } @else {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+ </svg>
+ <span>Cambiar Contraseña</span>
+ }
+ </button>
+ </div>
+ </form>
+ }
+ }
+ </div>
+</div>

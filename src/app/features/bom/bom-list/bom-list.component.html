@@ -1,0 +1,598 @@
+<div class="space-y-6 page-enter">
+ <!-- Cabecera de Página -->
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+ <div>
+ <h1 class="text-xl font-semibold text-slate-800">Fichas Técnicas / Recetas (BOM)</h1>
+ <p class="text-sm text-slate-500 mt-0.5">Gestión de listas de materiales, proporciones y fórmulas de producción</p>
+ </div>
+ @if (auth.canWrite('BOM')) {
+ <button
+ id="create-bom-btn"
+ type="button"
+ (click)="openCreateModal()"
+ class="inline-flex items-center gap-2 lg-btn-primary text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-1">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Nueva Receta / BOM
+ </button>
+ }
+ </div>
+
+ <!-- Contenedor Principal / Tabla -->
+ <div class="glass-card rounded-2xl overflow-hidden">
+ @if (loading()) {
+ <div class="flex flex-col items-center justify-center py-20 text-slate-400 text-sm">
+ <svg class="animate-spin w-7 h-7 mb-2 text-sky-800" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Cargando fichas técnicas...
+ </div>
+ } @else if (error()) {
+ <div class="p-8 text-center">
+ <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-100 text-red-600 mb-3">
+ <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ </div>
+ <p class="text-sm font-medium text-slate-800">{{ error() }}</p>
+ <button (click)="loadBoms()" class="mt-3 text-xs text-sky-800 hover:text-sky-700 font-semibold underline">Reintentar</button>
+ </div>
+ } @else if (!page()?.content?.length) {
+ <div class="py-16 text-center text-slate-400 text-sm">
+ <svg class="mx-auto w-12 h-12 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+ </svg>
+ No hay fichas técnicas registradas actualmente.
+ </div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-sm">
+ <thead>
+ <tr class=" border-b text-xs font-semibold text-slate-600 uppercase tracking-wider">
+ <th class="px-5 py-3 text-left">Código BOM</th>
+ <th class="px-5 py-3 text-left">Fórmula / Receta</th>
+ <th class="px-5 py-3 text-left">Producto Terminado</th>
+ <th class="px-5 py-3 text-center">Versión</th>
+ <th class="px-5 py-3 text-right">Cant. Base</th>
+ <th class="px-5 py-3 text-center">Insumos</th>
+ <th class="px-5 py-3 text-center">Estado</th>
+ <th class="px-5 py-3 text-center">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (bom of page()!.content; track bom.id) {
+ <tr class="hover: transition-colors">
+ <td class="px-5 py-3.5 font-mono text-sky-800 font-semibold text-xs">
+ {{ bom.code }}
+ </td>
+ <td class="px-5 py-3.5 text-slate-800 font-medium">
+ {{ bom.name }}
+ </td>
+ <td class="px-5 py-3.5 text-slate-700">
+ <div class="font-medium">{{ bom.finishedItem?.name || bom.finishedItemName }}</div>
+ <div class="text-xs text-slate-400 font-mono">{{ bom.finishedItem?.code || bom.finishedItemCode }}</div>
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200">
+ v{{ bom.version }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-right font-medium text-slate-800">
+ {{ bom.baseQuantity | number:'1.2-4' }}
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200">
+ {{ bom.itemsCount || (bom.components ? bom.components.length : 0) }} {{ (bom.itemsCount || (bom.components ? bom.components.length : 0)) === 1 ? 'insumo' : 'insumos' }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ @if (bom.moderationStatus === 'BLOCKED_BY_PLATFORM') {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200" [title]="bom.moderationReason || 'Bloqueado por moderación de plataforma'">
+ Bloqueado por plataforma
+ </span>
+ } @else if (bom.moderationStatus === 'BLOCKED_BY_DEPENDENCY') {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200" [title]="bom.moderationReason || 'Inhabilitado por dependencia bloqueada'">
+ Bloqueado por dependencia
+ </span>
+ } @else {
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+ [class.bg-emerald-50]="bom.isActive"
+ [class.text-emerald-700]="bom.isActive"
+ [class.border-emerald-200]="bom.isActive"
+ [class.bg-slate-100]="!bom.isActive"
+ [class.text-slate-500]="!bom.isActive"
+ [class.border-slate-200]="!bom.isActive"
+ class="border">
+ {{ bom.isActive ? 'Activo' : 'Inactivo' }}
+ </span>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ <div class="inline-flex items-center gap-1.5">
+ <button
+ type="button"
+ (click)="openBomDetail(bom)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-sky-800 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-md border border-sky-200 transition-colors">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ Ver
+ </button>
+ @if (auth.canWrite('BOM')) {
+ @if (bom.moderationStatus === 'BLOCKED_BY_PLATFORM' || bom.moderationStatus === 'BLOCKED_BY_DEPENDENCY') {
+ <span class="text-[11px] text-rose-500 italic px-2">Bloqueado por moderación</span>
+ } @else if (bom.isActive) {
+ <button
+ type="button"
+ (click)="openEditModal(bom)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-indigo-800 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-md border border-indigo-200 transition-colors">
+ Editar
+ </button>
+ <button
+ type="button"
+ (click)="deleteBom(bom)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:text-red-800 bg-red-50 hover:bg-red-100 px-2.5 py-1.5 rounded-md border border-red-200 transition-colors">
+ Desactivar
+ </button>
+ } @else {
+ <button
+ type="button"
+ (click)="toggleBomStatus(bom)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-md border border-emerald-200 transition-colors">
+ Reactivar
+ </button>
+ }
+ }
+ </div>
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+
+ <!-- Paginación -->
+ @if (page()!.totalPages > 1) {
+ <div class="px-5 py-3.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 glass-subcard">
+ <div>
+ Página {{ (page()!.pageNumber ?? page()!.number ?? 0) + 1 }} de {{ page()!.totalPages }} ({{ page()!.totalElements }} recetas totales)
+ </div>
+ <div class="flex items-center gap-2">
+ <button
+ [disabled]="page()!.first"
+ (click)="loadBoms((page()!.pageNumber ?? page()!.number ?? 0) - 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Anterior
+ </button>
+ <button
+ [disabled]="page()!.last"
+ (click)="loadBoms((page()!.pageNumber ?? page()!.number ?? 0) + 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Siguiente
+ </button>
+ </div>
+ </div>
+ }
+ }
+ </div>
+
+ <!-- MODAL CREADOR DE RECETA / BOM -->
+ @if (isCreateModalOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 overflow-y-auto"
+ (click)="closeCreateModal()">
+ <div
+ class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-5xl my-8 transform transition-all"
+ (click)="$event.stopPropagation()">
+
+ <!-- Modal Header -->
+ <div class="rounded-t-xl px-6 py-4 flex items-center justify-between glass-subcard">
+ <div class="flex items-center gap-2.5">
+ <div class="p-2 bg-sky-100 text-sky-800 rounded-lg">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+ </svg>
+ </div>
+ <div>
+ <h2 class="text-base font-semibold text-slate-800">{{ editingBomId() ? 'Editar Ficha Técnica / Receta (BOM)' : 'Nueva Ficha Técnica / Receta (BOM)' }}</h2>
+ <p class="text-xs text-slate-500">Define los insumos requeridos y proporciones para fabricar un producto</p>
+ </div>
+ </div>
+ <button
+ id="close-bom-modal-btn"
+ type="button"
+ (click)="closeCreateModal()"
+ class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <!-- Modal Body / Reactive Form -->
+ <form [formGroup]="bomForm" (ngSubmit)="saveBom()" class="p-6 space-y-6">
+ @if (saveError()) {
+ <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+ <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ <span>{{ saveError() }}</span>
+ </div>
+ }
+
+ <!-- Cabecera de la Ficha Técnica -->
+ <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+ <!-- Selector de Producto Terminado -->
+ <div class="md:col-span-2">
+ <app-select
+ formControlName="finishedItemId"
+ label="Producto Terminado a Fabricar"
+ [required]="true"
+ [options]="finishedItemSelectOptions"
+ placeholder="-- Selecciona un Producto Terminado (FINISHED_GOOD) --"
+ [ariaLabel]="'Producto Terminado a Fabricar'"
+ (valueChange)="onFinishedValueChange($event)" />
+ @if (bomForm.get('finishedItemId')?.invalid && bomForm.get('finishedItemId')?.touched) {
+ <p class="text-xs text-red-600 mt-1">El producto terminado es obligatorio.</p>
+ }
+ </div>
+
+ <!-- Versión -->
+ <div>
+ <label for="bom-version" class="block text-xs font-semibold text-slate-700 mb-1">
+ Versión de Receta *
+ </label>
+ <input
+ id="bom-version"
+ type="text"
+ formControlName="version"
+ placeholder="1.0"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg glass-input text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (bomForm.get('version')?.invalid && bomForm.get('version')?.touched) {
+ <p class="text-xs text-red-600 mt-1">La versión es obligatoria.</p>
+ }
+ </div>
+
+ <!-- Código de Receta -->
+ <div>
+ <label for="bom-code" class="block text-xs font-semibold text-slate-700 mb-1">
+ Código BOM / Receta *
+ </label>
+ <input
+ id="bom-code"
+ type="text"
+ formControlName="code"
+ placeholder="Ej. BOM-PAN-500G-01"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (bomForm.get('code')?.invalid && bomForm.get('code')?.touched) {
+ <p class="text-xs text-red-600 mt-1">El código de receta es obligatorio.</p>
+ }
+ </div>
+
+ <!-- Nombre de Fórmula -->
+ <div>
+ <label for="bom-name" class="block text-xs font-semibold text-slate-700 mb-1">
+ Nombre de la Fórmula *
+ </label>
+ <input
+ id="bom-name"
+ type="text"
+ formControlName="name"
+ placeholder="Ej. Receta Pan Molde 500g Estándar"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (bomForm.get('name')?.invalid && bomForm.get('name')?.touched) {
+ <p class="text-xs text-red-600 mt-1">El nombre descriptivo es obligatorio.</p>
+ }
+ </div>
+
+ <!-- Cantidad Base -->
+ <div>
+ <label for="bom-base-qty" class="block text-xs font-semibold text-slate-700 mb-1">
+ Cantidad Base *
+ </label>
+ <input
+ id="bom-base-qty"
+ type="number"
+ step="0.0001"
+ min="0.0001"
+ formControlName="baseQuantity"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (bomForm.get('baseQuantity')?.invalid && bomForm.get('baseQuantity')?.touched) {
+ <p class="text-xs text-red-600 mt-1">Debe ser mayor a 0.</p>
+ }
+ </div>
+
+ <!-- Notas de preparación -->
+ <div class="md:col-span-3">
+ <label for="bom-notes" class="block text-xs font-semibold text-slate-700 mb-1">
+ Instrucciones / Notas Técnicas de Preparación
+ </label>
+ <textarea
+ id="bom-notes"
+ rows="2"
+ formControlName="notes"
+ placeholder="Parámetros de mezclado, tiempos, temperatura o consideraciones de formulación..."
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"></textarea>
+ </div>
+ </div>
+
+ <!-- SECCIÓN DINÁMICA DE INSUMOS (FormArray) -->
+ <div class="border-t border-slate-200 pt-5">
+ <div class="flex items-center justify-between mb-3">
+ <div>
+ <h3 class="text-sm font-semibold text-slate-800">Insumos y Materias Primas Requeridas</h3>
+ <p class="text-xs text-slate-500">Agrega los ingredientes que componen la receta (materia prima)</p>
+ </div>
+ <button
+ id="add-item-row-btn"
+ type="button"
+ (click)="addItemRow()"
+ class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-800 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg border border-sky-200 transition-colors">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Agregar Insumo
+ </button>
+ </div>
+
+ <!-- Contenedor responsive con scroll horizontal controlado para garantizar que el botón eliminar nunca se salga del modal -->
+ <div class="border border-slate-200 rounded-lg overflow-x-auto w-full">
+ <table class="glass-table w-full min-w-[700px] text-xs table-fixed">
+ <colgroup>
+ <col class="w-[38%] min-w-[220px]" />
+ <col class="w-[18%] min-w-[110px]" />
+ <col class="w-[16%] min-w-[100px]" />
+ <col class="w-[22%] min-w-[120px]" />
+ <col class="w-[6%] min-w-[48px]" />
+ </colgroup>
+ <thead class=" border-b text-slate-600 font-semibold uppercase tracking-wider rounded-t-lg">
+ <tr>
+ <th class="px-3 py-2.5 text-left">Componente (MP, Subensamble o Insumo) *</th>
+ <th class="px-3 py-2.5 text-right">Cantidad Requerida *</th>
+ <th class="px-3 py-2.5 text-right">% Merma / Desperdicio</th>
+ <th class="px-3 py-2.5 text-left">Notas</th>
+ <th class="px-3 py-2.5 text-center">Acción</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-200/40" formArrayName="items">
+ @for (row of itemsArray.controls; track $index; let i = $index) {
+ <tr [formGroupName]="i" class="hover: transition-colors">
+ <!-- Selector de Componente (todos los ítems) -->
+ <td class="p-2">
+ <app-select
+ formControlName="componentItemId"
+ [options]="componentSelectOptions"
+ placeholder="-- Selecciona Componente --"
+ [ariaLabel]="'Componente de la receta'"
+ [searchThreshold]="10" />
+ @if (row.get('componentItemId')?.invalid && row.get('componentItemId')?.touched) {
+ <p class="text-[11px] text-red-600 mt-0.5">Requerido</p>
+ }
+ </td>
+
+ <!-- Cantidad Requerida -->
+ <td class="p-2">
+ <input
+ type="number"
+ step="0.0001"
+ min="0.0001"
+ formControlName="quantityRequired"
+ class="w-full text-right text-xs px-2.5 py-1.5 border border-slate-300 rounded-md text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+ @if (row.get('quantityRequired')?.invalid && row.get('quantityRequired')?.touched) {
+ <p class="text-[11px] text-red-600 mt-0.5 text-right">> 0</p>
+ }
+ </td>
+
+ <!-- Porcentaje Desperdicio -->
+ <td class="p-2">
+ <div class="relative">
+ <input
+ type="number"
+ step="0.01"
+ min="0"
+ max="99.99"
+ formControlName="scrapPercentage"
+ class="w-full text-right text-xs px-2.5 py-1.5 pr-6 border border-slate-300 rounded-md text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+ <span class="absolute right-2 top-1.5 text-slate-400 text-xs pointer-events-none">%</span>
+ </div>
+ </td>
+
+ <!-- Notas -->
+ <td class="p-2">
+ <input
+ type="text"
+ formControlName="notes"
+ placeholder="Ej. Tamizar antes"
+ class="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded-md text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+ </td>
+
+ <!-- Botón Eliminar Fila -->
+ <td class="p-2 text-center">
+ <button
+ type="button"
+ [disabled]="itemsArray.length <= 1"
+ (click)="removeItemRow(i)"
+ class="p-1.5 text-slate-400 hover:text-red-600 rounded disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+ title="Eliminar insumo">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+ </svg>
+ </button>
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ </div>
+
+ <!-- Modal Footer -->
+ <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+ <button
+ type="button"
+ (click)="closeCreateModal()"
+ class="px-4 py-2 lg-btn-secondary rounded-lg text-sm font-medium text-slate-700 transition-colors">
+ Cancelar
+ </button>
+ <button
+ id="save-bom-btn"
+ type="submit"
+ [disabled]="bomForm.invalid || isSaving()"
+ class="inline-flex items-center gap-2 lg-btn-primary text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+ @if (isSaving()) {
+ <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Guardando...
+ } @else {
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ </svg>
+ Guardar Receta BOM
+ }
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ }
+
+ <!-- MODAL DETALLE DE COMPONENTES DE LA RECETA -->
+ @if (isDetailModalOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 "
+ (click)="closeDetailModal()">
+ <div
+ class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden transform transition-all"
+ (click)="$event.stopPropagation()">
+
+ <!-- Header -->
+ <div class="px-6 py-4 flex items-center justify-between glass-subcard">
+ <div>
+ <div class="flex items-center gap-2">
+ <span class="font-mono font-bold text-sky-800 text-sm">{{ selectedBomDetail()?.code }}</span>
+ <span class="text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono">v{{ selectedBomDetail()?.version }}</span>
+ </div>
+ <h2 class="text-base font-semibold text-slate-800 mt-0.5">{{ selectedBomDetail()?.name }}</h2>
+ </div>
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <!-- Body -->
+ <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+ <!-- Info resumida -->
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 glass-subcard rounded-lg text-xs">
+ <div>
+ <span class="text-slate-400 block">Producto</span>
+ <span class="font-medium text-slate-800">{{ selectedBomDetail()?.finishedItem?.name || selectedBomDetail()?.finishedItemName }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Código Producto</span>
+ <span class="font-mono text-slate-700">{{ selectedBomDetail()?.finishedItem?.code || selectedBomDetail()?.finishedItemCode }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Cantidad Base</span>
+ <span class="font-semibold text-slate-800">{{ selectedBomDetail()?.baseQuantity | number:'1.2-4' }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Estado</span>
+ <span class="font-medium" [class.text-emerald-700]="selectedBomDetail()?.isActive" [class.text-slate-500]="!selectedBomDetail()?.isActive">
+ {{ selectedBomDetail()?.isActive ? 'Activo' : 'Inactivo' }}
+ </span>
+ </div>
+ </div>
+
+ @if (selectedBomDetail()?.notes) {
+ <div class="text-xs p-3 bg-amber-50/60 border border-amber-200 rounded-lg text-amber-900">
+ <span class="font-semibold">Notas Técnicas:</span> {{ selectedBomDetail()?.notes }}
+ </div>
+ }
+
+ <!-- Tabla de Componentes -->
+ <div>
+ <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Desglose de Componentes</h3>
+ <div class="border border-slate-200 rounded-lg overflow-hidden">
+ <table class="glass-table w-full text-xs">
+ <thead class=" border-b text-slate-600 font-semibold uppercase">
+ <tr>
+ <th class="px-3 py-2 text-left">Código Insumo</th>
+ <th class="px-3 py-2 text-left">Descripción Componente</th>
+ <th class="px-3 py-2 text-center">Unidad</th>
+ <th class="px-3 py-2 text-right">Cant. Requerida</th>
+ <th class="px-3 py-2 text-right">% Merma</th>
+ <th class="px-3 py-2 text-right">Costo Estándar</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (comp of selectedBomDetail()?.components; track comp.id) {
+ <tr class="hover:">
+ <td class="px-3 py-2 font-mono text-sky-800">{{ comp.componentCode }}</td>
+ <td class="px-3 py-2 font-medium text-slate-800">
+ {{ comp.componentName }}
+ @if (comp.notes) {
+ <span class="block text-[11px] text-slate-400 font-normal italic">{{ comp.notes }}</span>
+ }
+ </td>
+ <td class="px-3 py-2 text-center text-slate-600">{{ comp.uom }}</td>
+ <td class="px-3 py-2 text-right font-medium text-slate-800">{{ comp.quantityRequired | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right text-slate-600">{{ comp.scrapPercentage }}%</td>
+ <td class="px-3 py-2 text-right text-slate-700 font-mono">${{ comp.standardCost | number:'1.2-2' }}</td>
+ </tr>
+ } @empty {
+ <tr>
+ <td colspan="6" class="p-4 text-center text-slate-400">Sin componentes registrados</td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ </div>
+ </div>
+
+ <!-- Footer -->
+ <div class="px-6 py-3 border-t border-slate-200 glass-subcard flex justify-end gap-3">
+ @if (auth.canWrite('BOM')) {
+ @if (selectedBomDetail()?.isActive) {
+ <button
+ type="button"
+ (click)="openEditModal(selectedBomDetail()!)"
+ class="px-4 py-2 border border-indigo-300 rounded-lg text-xs font-medium text-indigo-800 bg-white hover:bg-indigo-50 transition-colors">
+ Editar Receta
+ </button>
+ <button
+ type="button"
+ (click)="deleteBom(selectedBomDetail()!)"
+ class="px-4 py-2 border border-red-200 rounded-lg text-xs font-medium text-red-700 bg-white hover:bg-red-50 transition-colors">
+ Desactivar
+ </button>
+ } @else {
+ <button
+ type="button"
+ (click)="toggleBomStatus(selectedBomDetail()!)"
+ class="px-4 py-2 border border-emerald-200 rounded-lg text-xs font-medium text-emerald-700 bg-white hover:bg-emerald-50 transition-colors">
+ Reactivar
+ </button>
+ }
+ }
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="px-4 py-2 lg-btn-secondary rounded-lg text-xs font-medium text-slate-700 transition-colors">
+ Cerrar
+ </button>
+ </div>
+ </div>
+ </div>
+ }
+</div>

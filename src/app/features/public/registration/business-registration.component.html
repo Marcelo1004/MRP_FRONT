@@ -1,0 +1,381 @@
+<div class="max-w-3xl mx-auto py-6 space-y-8">
+
+ <!-- Header -->
+ <div class="text-center space-y-2">
+ <span class="text-xs font-mono font-bold text-sky-800 uppercase tracking-widest block">Onboarding SaaS</span>
+ <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Registra tu Negocio</h1>
+ <p class="text-xs sm:text-sm text-slate-500">Crea tu organización multitenant y accede a la suite completa de producción.</p>
+ </div>
+
+ @if (successData(); as res) {
+ <!-- Success Card -->
+ <div class="glass-card p-8 sm:p-10 text-center space-y-6 animate-in zoom-in-95 duration-300">
+ <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
+ <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ </svg>
+ </div>
+
+ <div class="space-y-2">
+ <h2 class="text-2xl font-bold text-slate-900">¡Registro Exitoso!</h2>
+ <p class="text-sm text-slate-600 max-w-md mx-auto">{{ res.message }}</p>
+ </div>
+
+ <div class="glass-card p-5 max-w-md mx-auto text-left space-y-2 text-xs">
+ <div class="flex justify-between py-1 border-b border-slate-200/50">
+ <span class="text-slate-500">Organización:</span>
+ <span class="font-bold text-slate-800">{{ res.organizationName }}</span>
+ </div>
+ <div class="flex justify-between py-1 border-b border-slate-200/50">
+ <span class="text-slate-500">Identificador / Slug:</span>
+ <span class="font-mono font-semibold text-sky-800">{{ res.organizationCode }}</span>
+ </div>
+ <div class="flex justify-between py-1 border-b border-slate-200/50">
+ <span class="text-slate-500">Usuario Administrador:</span>
+ <span class="font-bold text-slate-800">{{ res.adminUsername }}</span>
+ </div>
+ <div class="flex justify-between py-1">
+ <span class="text-slate-500">Plan Inicial:</span>
+ <span class="font-bold text-slate-800">{{ res.planCode }}</span>
+ </div>
+ </div>
+
+ <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+ <button
+ type="button"
+ (click)="loginNow()"
+ [disabled]="submitting()"
+ class="glass-btn-primary px-8 py-3.5 text-xs font-bold w-full sm:w-auto flex items-center justify-center gap-2">
+ @if (submitting()) {
+ <span class="inline-block animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent"></span>
+ }
+ Iniciar sesión ahora
+ </button>
+ <button
+ type="button"
+ (click)="copyLoginLink()"
+ class="glass-btn-secondary px-6 py-3.5 text-xs w-full sm:w-auto flex items-center justify-center gap-1.5">
+ <svg class="w-4 h-4 text-sky-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.842A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.592m7.332 0c.055.194.084.4.084.608v1.5a.75.75 0 01-.75.75H8.25a.75.75 0 01-.75-.75v-1.5c0-.208.03-.414.084-.608m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+ </svg>
+ {{ copiedLink() ? '¡Enlace copiado!' : 'Copiar enlace de acceso' }}
+ </button>
+ <a [routerLink]="['/negocios', res.organizationCode]" class="glass-btn-secondary px-6 py-3.5 text-xs w-full sm:w-auto">
+ Ver perfil público del negocio
+ </a>
+ </div>
+ </div>
+ } @else {
+
+ <!-- Stepper Indicator -->
+ <div class="glass-surface px-6 py-4 rounded-2xl flex items-center justify-between max-w-xl mx-auto shadow-sm">
+ <div class="flex items-center gap-3">
+ <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all"
+ [class.bg-sky-800]="currentStep() >= 1"
+ [class.text-white]="currentStep() >= 1"
+ [class.bg-slate-200]="currentStep() < 1"
+ [class.text-slate-600]="currentStep() < 1">
+ 1
+ </div>
+ <span class="text-xs font-semibold hidden sm:inline" [class.text-sky-900]="currentStep() === 1" [class.text-slate-500]="currentStep() !== 1">Negocio</span>
+ </div>
+
+ <div class="h-0.5 w-12 sm:w-20 bg-slate-200">
+ <div class="h-full bg-sky-800 transition-all duration-300" [style.width]="currentStep() >= 2 ? '100%' : '0%'"></div>
+ </div>
+
+ <div class="flex items-center gap-3">
+ <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all"
+ [class.bg-sky-800]="currentStep() >= 2"
+ [class.text-white]="currentStep() >= 2"
+ [class.bg-slate-200]="currentStep() < 2"
+ [class.text-slate-600]="currentStep() < 2">
+ 2
+ </div>
+ <span class="text-xs font-semibold hidden sm:inline" [class.text-sky-900]="currentStep() === 2" [class.text-slate-500]="currentStep() !== 2">Administrador</span>
+ </div>
+
+ <div class="h-0.5 w-12 sm:w-20 bg-slate-200">
+ <div class="h-full bg-sky-800 transition-all duration-300" [style.width]="currentStep() >= 3 ? '100%' : '0%'"></div>
+ </div>
+
+ <div class="flex items-center gap-3">
+ <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all"
+ [class.bg-sky-800]="currentStep() >= 3"
+ [class.text-white]="currentStep() >= 3"
+ [class.bg-slate-200]="currentStep() < 3"
+ [class.text-slate-600]="currentStep() < 3">
+ 3
+ </div>
+ <span class="text-xs font-semibold hidden sm:inline" [class.text-sky-900]="currentStep() === 3" [class.text-slate-500]="currentStep() !== 3">Plan</span>
+ </div>
+ </div>
+
+ <!-- Error Callout -->
+ @if (errorMessage()) {
+ <div class="p-4 rounded-2xl bg-red-50/90 border border-red-200 text-red-700 text-xs flex items-center gap-3 shadow-sm animate-in fade-in duration-200">
+ <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+ </svg>
+ <span>{{ errorMessage() }}</span>
+ </div>
+ }
+
+ <!-- ══════════════════════════════════════════════════════════════
+ PASO 1: TU NEGOCIO
+ ══════════════════════════════════════════════════════════════ -->
+ @if (currentStep() === 1) {
+ <div class="glass-card p-6 sm:p-8 space-y-6 animate-in fade-in duration-200">
+ <div class="border-b border-slate-200/50 pb-4">
+ <h2 class="text-lg font-bold text-slate-900">Paso 1: Información de tu Empresa</h2>
+ <p class="text-xs text-slate-500">Define los datos públicos de tu negocio y el identificador web.</p>
+ </div>
+
+ <form [formGroup]="orgForm" class="space-y-4">
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label for="org-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre del negocio *</label>
+ <input id="org-name" type="text" formControlName="name" placeholder="Ej. Panadería San Juan"
+ class="glass-input w-full text-xs px-4 py-2.5"
+ [class.border-red-400]="isInvalid(orgForm, 'name')" />
+ @if (isInvalid(orgForm, 'name')) {
+ <p class="text-[11px] text-red-600 mt-1">El nombre del negocio es obligatorio.</p>
+ }
+ </div>
+
+ <div>
+ <label for="org-code" class="block text-xs font-semibold text-slate-700 mb-1">
+ Identificador / Slug URL *
+ <span class="text-[10px] text-slate-400 font-normal">(solo minúsculas y guiones)</span>
+ </label>
+ <input id="org-code" type="text" formControlName="code" placeholder="ej. panaderia-san-juan"
+ class="glass-input w-full text-xs px-4 py-2.5 font-mono"
+ [class.border-red-400]="isInvalid(orgForm, 'code')" />
+ @if (isInvalid(orgForm, 'code')) {
+ <p class="text-[11px] text-red-600 mt-1">Código inválido (min. 3 caracteres, letras minúsculas, números y guiones).</p>
+ }
+ </div>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label for="org-category" class="block text-xs font-semibold text-slate-700 mb-1">Rubro / Categoría *</label>
+ <select id="org-category" formControlName="businessCategory" class="glass-input w-full text-xs px-4 py-2.5">
+ @for (cat of categories; track cat) {
+ <option [value]="cat">{{ cat }}</option>
+ }
+ </select>
+ </div>
+
+ <div>
+ <label for="org-email" class="block text-xs font-semibold text-slate-700 mb-1">Correo de contacto comercial</label>
+ <input id="org-email" type="email" formControlName="contactEmail" placeholder="contacto@empresa.com"
+ class="glass-input w-full text-xs px-4 py-2.5" />
+ </div>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label for="org-phone" class="block text-xs font-semibold text-slate-700 mb-1">Teléfono</label>
+ <input id="org-phone" type="text" formControlName="contactPhone" placeholder="+58 241 5551234"
+ class="glass-input w-full text-xs px-4 py-2.5" />
+ </div>
+
+ <div>
+ <label for="org-address" class="block text-xs font-semibold text-slate-700 mb-1">Dirección fiscal / física</label>
+ <input id="org-address" type="text" formControlName="address" placeholder="Zona Industrial, Galpón 4"
+ class="glass-input w-full text-xs px-4 py-2.5" />
+ </div>
+ </div>
+
+ <div>
+ <label for="org-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descripción corta para el directorio</label>
+ <textarea id="org-desc" formControlName="shortDescription" rows="2" placeholder="Resumen de qué produce o comercializa su negocio..."
+ class="glass-input w-full text-xs px-4 py-2.5"></textarea>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label for="org-logo" class="block text-xs font-semibold text-slate-700 mb-1">URL del Logo (opcional)</label>
+ <input id="org-logo" type="url" formControlName="logoUrl" placeholder="https://ejemplo.com/logo.png"
+ class="glass-input w-full text-xs px-4 py-2.5 text-[11px] font-mono" />
+ </div>
+
+ <div>
+ <label for="org-banner" class="block text-xs font-semibold text-slate-700 mb-1">URL del Banner (opcional)</label>
+ <input id="org-banner" type="url" formControlName="bannerUrl" placeholder="https://ejemplo.com/banner.jpg"
+ class="glass-input w-full text-xs px-4 py-2.5 text-[11px] font-mono" />
+ </div>
+ </div>
+
+ <div class="pt-4 flex justify-end">
+ <button type="button" (click)="goToStep(2)" [disabled]="orgForm.invalid" class="glass-btn-primary px-6 py-2.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed">
+ Continuar a Administrador →
+ </button>
+ </div>
+ </form>
+ </div>
+ }
+
+ <!-- ══════════════════════════════════════════════════════════════
+ PASO 2: ADMINISTRADOR INICIAL
+ ══════════════════════════════════════════════════════════════ -->
+ @if (currentStep() === 2) {
+ <div class="glass-card p-6 sm:p-8 space-y-6 animate-in fade-in duration-200">
+ <div class="border-b border-slate-200/50 pb-4">
+ <h2 class="text-lg font-bold text-slate-900">Paso 2: Cuenta de Administrador</h2>
+ <p class="text-xs text-slate-500">Esta cuenta tendrá permisos de administración dentro de tu organización.</p>
+ </div>
+
+ <form [formGroup]="adminForm" class="space-y-4">
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label for="admin-first-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre *</label>
+ <input id="admin-first-name" type="text" formControlName="firstName" placeholder="Ej. Carlos"
+ class="glass-input w-full text-xs px-4 py-2.5"
+ [class.border-red-400]="isInvalid(adminForm, 'firstName')" />
+ @if (isInvalid(adminForm, 'firstName')) {
+ <p class="text-[11px] text-red-600 mt-1">El nombre es requerido.</p>
+ }
+ </div>
+
+ <div>
+ <label for="admin-last-name" class="block text-xs font-semibold text-slate-700 mb-1">Apellido *</label>
+ <input id="admin-last-name" type="text" formControlName="lastName" placeholder="Ej. Gómez"
+ class="glass-input w-full text-xs px-4 py-2.5"
+ [class.border-red-400]="isInvalid(adminForm, 'lastName')" />
+ @if (isInvalid(adminForm, 'lastName')) {
+ <p class="text-[11px] text-red-600 mt-1">El apellido es requerido.</p>
+ }
+ </div>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label for="admin-username" class="block text-xs font-semibold text-slate-700 mb-1">Nombre de usuario *</label>
+ <input id="admin-username" type="text" formControlName="username" placeholder="carlos_admin"
+ class="glass-input w-full text-xs px-4 py-2.5 font-mono"
+ [class.border-red-400]="isInvalid(adminForm, 'username')" />
+ @if (isInvalid(adminForm, 'username')) {
+ <p class="text-[11px] text-red-600 mt-1">Mínimo 3 caracteres alfanuméricos.</p>
+ }
+ </div>
+
+ <div>
+ <label for="admin-email" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico *</label>
+ <input id="admin-email" type="email" formControlName="email" placeholder="carlos@empresa.com"
+ class="glass-input w-full text-xs px-4 py-2.5"
+ [class.border-red-400]="isInvalid(adminForm, 'email')" />
+ @if (isInvalid(adminForm, 'email')) {
+ <p class="text-[11px] text-red-600 mt-1">Ingrese un correo electrónico válido.</p>
+ }
+ </div>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <div>
+ <label for="admin-password" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña *</label>
+ <input id="admin-password" type="password" formControlName="password" placeholder="Mínimo 8 caracteres"
+ class="glass-input w-full text-xs px-4 py-2.5"
+ [class.border-red-400]="isInvalid(adminForm, 'password')" />
+ @if (isInvalid(adminForm, 'password')) {
+ <p class="text-[11px] text-red-600 mt-1">La contraseña debe tener al menos 8 caracteres.</p>
+ }
+ </div>
+
+ <div>
+ <label for="admin-confirm-password" class="block text-xs font-semibold text-slate-700 mb-1">Confirmar contraseña *</label>
+ <input id="admin-confirm-password" type="password" formControlName="confirmPassword" placeholder="Repita la contraseña"
+ class="glass-input w-full text-xs px-4 py-2.5"
+ [class.border-red-400]="isInvalid(adminForm, 'confirmPassword')" />
+ </div>
+ </div>
+
+ <div class="pt-4 flex items-center justify-between">
+ <button type="button" (click)="goToStep(1)" class="glass-btn-secondary px-5 py-2.5 text-xs">
+ ← Volver
+ </button>
+ <button type="button" (click)="goToStep(3)" [disabled]="adminForm.invalid || adminForm.value.password !== adminForm.value.confirmPassword" class="glass-btn-primary px-6 py-2.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed">
+ Continuar a Selección de Plan →
+ </button>
+ </div>
+ </form>
+ </div>
+ }
+
+ <!-- ══════════════════════════════════════════════════════════════
+ PASO 3: PLAN Y CONFIRMACIÓN
+ ══════════════════════════════════════════════════════════════ -->
+ @if (currentStep() === 3) {
+ <div class="glass-card p-6 sm:p-8 space-y-6 animate-in fade-in duration-200">
+ <div class="border-b border-slate-200/50 pb-4">
+ <h2 class="text-lg font-bold text-slate-900">Paso 3: Plan y Confirmación Final</h2>
+ <p class="text-xs text-slate-500">Selecciona el plan inicial para tu organización y confirma la creación.</p>
+ </div>
+
+ <form [formGroup]="planForm" class="space-y-6">
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+ @for (plan of plans(); track plan.code) {
+ <label
+ class="glass-card p-5 cursor-pointer block text-left transition-all relative"
+ [class.border-sky-700]="planForm.value.planCode === plan.code"
+ [class.bg-sky-50/80]="planForm.value.planCode === plan.code">
+ <input type="radio" formControlName="planCode" [value]="plan.code" class="sr-only" />
+
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-mono font-bold text-sky-800">{{ plan.code }}</span>
+ <div class="w-4 h-4 rounded-full border flex items-center justify-center"
+ [class.border-sky-800]="planForm.value.planCode === plan.code"
+ [class.border-slate-300]="planForm.value.planCode !== plan.code">
+ @if (planForm.value.planCode === plan.code) {
+ <div class="w-2 h-2 rounded-full bg-sky-800"></div>
+ }
+ </div>
+ </div>
+
+ <h4 class="text-sm font-bold text-slate-900 mt-2">{{ plan.name }}</h4>
+
+ <div class="text-[11px] text-slate-500 space-y-1 mt-3">
+ <div>• {{ plan.maxBranches }} {{ plan.maxBranches === 1 ? 'sucursal' : 'sucursales' }}</div>
+ <div>• {{ plan.maxWarehouses }} {{ plan.maxWarehouses === 1 ? 'almacén' : 'almacenes' }}</div>
+ <div>• {{ plan.unlimitedProducts ? 'Productos ilimitados' : (plan.maxProducts + ' productos') }}</div>
+ </div>
+ </label>
+ }
+ </div>
+
+ <!-- Resumen de Confirmación -->
+ <div class="glass-card p-5 space-y-2 text-xs">
+ <h4 class="font-bold text-slate-900 mb-2">Resumen de la suscripción inicial:</h4>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600">
+ <div><strong>Negocio:</strong> {{ orgForm.value.name }} (<code>{{ orgForm.value.code }}</code>)</div>
+ <div><strong>Administrador:</strong> {{ adminForm.value.username }} ({{ adminForm.value.email }})</div>
+ <div><strong>Plan seleccionado:</strong> {{ planForm.value.planCode }}</div>
+ <div><strong>Sucursal inicial:</strong> SUC-PRINCIPAL (creada automáticamente)</div>
+ </div>
+ </div>
+
+ <div class="pt-4 flex items-center justify-between">
+ <button type="button" (click)="goToStep(2)" class="glass-btn-secondary px-5 py-2.5 text-xs" [disabled]="submitting()">
+ ← Volver
+ </button>
+
+ <button
+ type="button"
+ (click)="onSubmit()"
+ class="glass-btn-primary px-8 py-3 text-xs shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
+ [disabled]="submitting() || orgForm.invalid || adminForm.invalid || planForm.invalid || adminForm.value.password !== adminForm.value.confirmPassword">
+ @if (submitting()) {
+ <span class="inline-block animate-spin mr-2">◌</span> Registrando...
+ } @else {
+ Confirmar y Crear Negocio
+ }
+ </button>
+ </div>
+ </form>
+ </div>
+ }
+
+ }
+
+</div>

@@ -1,0 +1,500 @@
+<div class="space-y-6 page-enter">
+ <!-- Cabecera de Página -->
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+ <div>
+ <h1 class="text-xl font-semibold text-slate-800">Plan Maestro de Producción (MPS)</h1>
+ <p class="text-sm text-slate-500 mt-0.5">Demanda planificada independiente por período para productos terminados</p>
+ </div>
+ @if (auth.canWrite('MPS')) {
+ <button
+ id="create-mps-btn"
+ type="button"
+ (click)="openCreateModal()"
+ class="inline-flex items-center gap-2 lg-btn-primary text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-1">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Nuevo Plan (MPS)
+ </button>
+ }
+ </div>
+
+ @if (actionError()) {
+ <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+ <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ <span>{{ actionError() }}</span>
+ </div>
+ }
+
+ <!-- Contenedor Principal / Tabla -->
+ <div class="glass-card rounded-2xl overflow-hidden">
+ @if (loading()) {
+ <div class="flex flex-col items-center justify-center py-20 text-slate-400 text-sm">
+ <svg class="animate-spin w-7 h-7 mb-2 text-sky-800" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Cargando plan de producción...
+ </div>
+ } @else if (error()) {
+ <div class="p-8 text-center">
+ <p class="text-sm font-medium text-slate-800">{{ error() }}</p>
+ <button (click)="loadMps()" class="mt-3 text-xs text-sky-800 hover:text-sky-700 font-semibold underline">Reintentar</button>
+ </div>
+ } @else if (!page()?.content?.length) {
+ <div class="py-16 text-center text-slate-400 text-sm">
+ <svg class="mx-auto w-12 h-12 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+ </svg>
+ No hay planes de producción (MPS) registrados actualmente.
+ </div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-sm">
+ <thead>
+ <tr class=" border-b text-xs font-semibold text-slate-600 uppercase tracking-wider">
+ <th class="px-5 py-3 text-left">Código MPS</th>
+ <th class="px-5 py-3 text-left">Nombre del Plan</th>
+ <th class="px-5 py-3 text-center">Período</th>
+ <th class="px-5 py-3 text-center">Estado</th>
+ <th class="px-5 py-3 text-center">Líneas</th>
+ <th class="px-5 py-3 text-right">Total Planificado</th>
+ <th class="px-5 py-3 text-left">Creado por</th>
+ <th class="px-5 py-3 text-center">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (mps of page()!.content; track mps.id) {
+ <tr class="hover: transition-colors">
+ <td class="px-5 py-3.5 font-mono text-sky-800 font-semibold text-xs">{{ mps.code }}</td>
+ <td class="px-5 py-3.5 text-slate-800 font-medium">{{ mps.name }}</td>
+ <td class="px-5 py-3.5 text-center text-xs text-slate-600">
+ {{ mps.startDate }} → {{ mps.endDate }}
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ @if (mps.moderationStatus === 'BLOCKED_BY_PLATFORM') {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200" [title]="mps.moderationReason || 'Bloqueado por moderación de plataforma'">
+ Bloqueado por plataforma
+ </span>
+ } @else if (mps.moderationStatus === 'BLOCKED_BY_DEPENDENCY') {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200" [title]="mps.moderationReason || 'Inhabilitado por dependencia bloqueada'">
+ Bloqueado por dependencia
+ </span>
+ } @else {
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border"
+ [class.bg-amber-50]="mps.status === 'DRAFT'"
+ [class.text-amber-700]="mps.status === 'DRAFT'"
+ [class.border-amber-200]="mps.status === 'DRAFT'"
+ [class.bg-emerald-50]="mps.status === 'ACTIVE'"
+ [class.text-emerald-700]="mps.status === 'ACTIVE'"
+ [class.border-emerald-200]="mps.status === 'ACTIVE'"
+ [class.bg-slate-100]="mps.status === 'CLOSED'"
+ [class.text-slate-500]="mps.status === 'CLOSED'"
+ [class.border-slate-200]="mps.status === 'CLOSED'">
+ {{ statusLabel(mps.status) }}
+ </span>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200">
+ {{ mps.itemsCount }} {{ mps.itemsCount === 1 ? 'línea' : 'líneas' }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-right font-medium text-slate-800">
+ @if (mps.details?.length) {
+ {{ totalPlanned(mps) | number:'1.2-4' }}
+ } @else {
+ —
+ }
+ </td>
+ <td class="px-5 py-3.5 text-xs text-slate-600">{{ mps.createdByUsername || '—' }}</td>
+ <td class="px-5 py-3.5 text-center">
+ <div class="inline-flex items-center gap-1.5">
+ <button
+ type="button"
+ (click)="openMpsDetail(mps)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-sky-800 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-2.5 py-1.5 rounded-md border border-sky-200 transition-colors">
+ Ver
+ </button>
+ @if (mps.status !== 'CLOSED' && auth.canWrite('MPS')) {
+ @if (mps.moderationStatus === 'BLOCKED_BY_PLATFORM' || mps.moderationStatus === 'BLOCKED_BY_DEPENDENCY') {
+ <span class="text-[11px] text-rose-500 italic px-2">Bloqueado por moderación</span>
+ } @else {
+ <button
+ type="button"
+ (click)="openEditModal(mps)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-indigo-800 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-md border border-indigo-200 transition-colors">
+ Editar
+ </button>
+ <button
+ type="button"
+ (click)="closeMps(mps)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-md border border-slate-200 transition-colors">
+ Cerrar
+ </button>
+ }
+ }
+ </div>
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+
+ @if (page()!.totalPages > 1) {
+ <div class="px-5 py-3.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 glass-subcard">
+ <div>
+ Página {{ (page()!.pageNumber ?? page()!.number ?? 0) + 1 }} de {{ page()!.totalPages }} ({{ page()!.totalElements }} planes)
+ </div>
+ <div class="flex items-center gap-2">
+ <button
+ [disabled]="page()!.first"
+ (click)="loadMps((page()!.pageNumber ?? page()!.number ?? 0) - 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Anterior
+ </button>
+ <button
+ [disabled]="page()!.last"
+ (click)="loadMps((page()!.pageNumber ?? page()!.number ?? 0) + 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Siguiente
+ </button>
+ </div>
+ </div>
+ }
+ }
+ </div>
+
+ <!-- MODAL CREAR / EDITAR MPS -->
+ @if (isCreateModalOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 overflow-y-auto"
+ (click)="closeCreateModal()">
+ <div
+ class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-4xl my-8 transform transition-all"
+ (click)="$event.stopPropagation()">
+
+ <div class="rounded-t-xl px-6 py-4 flex items-center justify-between glass-subcard">
+ <div class="flex items-center gap-2.5">
+ <div class="p-2 bg-sky-100 text-sky-800 rounded-lg">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+ </svg>
+ </div>
+ <div>
+ <h2 class="text-base font-semibold text-slate-800">{{ editingId() ? 'Editar Plan (MPS)' : 'Nuevo Plan de Producción (MPS)' }}</h2>
+ <p class="text-xs text-slate-500">Define el período y la demanda planificada por producto terminado</p>
+ </div>
+ </div>
+ <button
+ id="close-mps-modal-btn"
+ type="button"
+ (click)="closeCreateModal()"
+ class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <form [formGroup]="mpsForm" (ngSubmit)="saveMps()" class="p-6 space-y-6">
+ @if (saveError()) {
+ <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+ <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ <span>{{ saveError() }}</span>
+ </div>
+ }
+
+ <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+ <div>
+ <label for="mps-code" class="block text-xs font-semibold text-slate-700 mb-1">Código MPS *</label>
+ <input
+ id="mps-code"
+ type="text"
+ formControlName="code"
+ placeholder="Ej. MPS-2026-Q1"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (mpsForm.get('code')?.invalid && mpsForm.get('code')?.touched) {
+ <p class="text-xs text-red-600 mt-1">El código es obligatorio.</p>
+ }
+ </div>
+
+ <div class="md:col-span-2">
+ <label for="mps-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre del Plan *</label>
+ <input
+ id="mps-name"
+ type="text"
+ formControlName="name"
+ placeholder="Ej. Plan Maestro Q1 2026"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (mpsForm.get('name')?.invalid && mpsForm.get('name')?.touched) {
+ <p class="text-xs text-red-600 mt-1">El nombre es obligatorio.</p>
+ }
+ </div>
+
+ <div>
+ <label for="mps-start" class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Inicio *</label>
+ <input
+ id="mps-start"
+ type="date"
+ formControlName="startDate"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ </div>
+
+ <div>
+ <label for="mps-end" class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Fin *</label>
+ <input
+ id="mps-end"
+ type="date"
+ formControlName="endDate"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (periodInvalid) {
+ <p class="text-xs text-red-600 mt-1">La fecha de fin debe ser mayor o igual a la de inicio.</p>
+ }
+ </div>
+
+ <div>
+ <label for="mps-status" class="block text-xs font-semibold text-slate-700 mb-1">Estado</label>
+ <select
+ id="mps-status"
+ formControlName="status"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg glass-input text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+ <option value="DRAFT">Borrador (DRAFT)</option>
+ <option value="ACTIVE">Activo (ACTIVE)</option>
+ </select>
+ <p class="text-[11px] text-slate-400 mt-1">El estado "Cerrado" se asigna con la acción Cerrar.</p>
+ </div>
+ </div>
+
+ <!-- Detalle: demanda planificada -->
+ <div class="border-t border-slate-200 pt-5">
+ <div class="flex items-center justify-between mb-3">
+ <div>
+ <h3 class="text-sm font-semibold text-slate-800">Líneas de Demanda Planificada</h3>
+ <p class="text-xs text-slate-500">Solo productos terminados (FINISHED_GOOD), con fecha dentro del período</p>
+ </div>
+ <button
+ id="add-mps-line-btn"
+ type="button"
+ (click)="addDetailRow()"
+ class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-800 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg border border-sky-200 transition-colors">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Agregar Línea
+ </button>
+ </div>
+
+ <!-- Sin overflow-hidden: recortaría el panel del app-select (FormArray) -->
+ <div class="border border-slate-200 rounded-lg">
+ <table class="glass-table w-full text-xs">
+ <thead class=" border-b text-slate-600 font-semibold uppercase tracking-wider rounded-t-lg">
+ <tr>
+ <th class="px-3 py-2.5 text-left w-2/5">Producto Terminado *</th>
+ <th class="px-3 py-2.5 text-right w-1/5">Cantidad Planificada *</th>
+ <th class="px-3 py-2.5 text-center w-1/5">Fecha Requerida *</th>
+ <th class="px-3 py-2.5 text-center w-12"></th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-200/40" formArrayName="details">
+ @for (row of detailsArray.controls; track $index; let i = $index) {
+ <tr [formGroupName]="i" class="hover: transition-colors">
+ <td class="p-2">
+ <app-select
+ formControlName="itemId"
+ [options]="finishedItemSelectOptions"
+ placeholder="-- Selecciona Producto Terminado --"
+ [ariaLabel]="'Producto Terminado de la línea'"
+ [searchThreshold]="10" />
+ @if (row.get('itemId')?.invalid && row.get('itemId')?.touched) {
+ <p class="text-[11px] text-red-600 mt-0.5">Requerido</p>
+ }
+ </td>
+ <td class="p-2">
+ <input
+ type="number"
+ step="0.0001"
+ min="0.0001"
+ formControlName="plannedQuantity"
+ class="w-full text-right text-xs px-2.5 py-1.5 border border-slate-300 rounded-md text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+ @if (row.get('plannedQuantity')?.invalid && row.get('plannedQuantity')?.touched) {
+ <p class="text-[11px] text-red-600 mt-0.5 text-right">&gt; 0</p>
+ }
+ </td>
+ <td class="p-2">
+ <input
+ type="date"
+ formControlName="requiredDate"
+ class="w-full text-xs px-2 py-1.5 border border-slate-300 rounded-md text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+ @if (row.get('requiredDate')?.invalid && row.get('requiredDate')?.touched) {
+ <p class="text-[11px] text-red-600 mt-0.5 text-center">Requerido</p>
+ }
+ </td>
+ <td class="p-2 text-center">
+ <button
+ type="button"
+ [disabled]="detailsArray.length <= 1"
+ (click)="removeDetailRow(i)"
+ class="p-1.5 text-slate-400 hover:text-red-600 rounded disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+ title="Eliminar línea">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+ </svg>
+ </button>
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ </div>
+
+ <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+ <button
+ type="button"
+ (click)="closeCreateModal()"
+ class="px-4 py-2 lg-btn-secondary rounded-lg text-sm font-medium text-slate-700 transition-colors">
+ Cancelar
+ </button>
+ <button
+ id="save-mps-btn"
+ type="submit"
+ [disabled]="mpsForm.invalid || periodInvalid || isSaving()"
+ class="inline-flex items-center gap-2 lg-btn-primary text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+ @if (isSaving()) {
+ <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Guardando...
+ } @else {
+ {{ editingId() ? 'Guardar Cambios' : 'Crear Plan MPS' }}
+ }
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ }
+
+ <!-- MODAL DETALLE DEL MPS -->
+ @if (isDetailModalOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 "
+ (click)="closeDetailModal()">
+ <div
+ class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden transform transition-all"
+ (click)="$event.stopPropagation()">
+
+ <div class="px-6 py-4 flex items-center justify-between glass-subcard">
+ <div>
+ <div class="flex items-center gap-2">
+ <span class="font-mono font-bold text-sky-800 text-sm">{{ selectedMps()?.code }}</span>
+ <span class="text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono">{{ statusLabel(selectedMps()!.status) }}</span>
+ </div>
+ <h2 class="text-base font-semibold text-slate-800 mt-0.5">{{ selectedMps()?.name }}</h2>
+ </div>
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+ @if (loadingDetail()) {
+ <div class="flex items-center justify-center py-8 text-slate-400 text-xs">
+ <svg class="animate-spin w-5 h-5 mr-2 text-sky-800" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Cargando detalle...
+ </div>
+ } @else {
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 glass-subcard rounded-lg text-xs">
+ <div>
+ <span class="text-slate-400 block">Período</span>
+ <span class="font-medium text-slate-800">{{ selectedMps()?.startDate }} → {{ selectedMps()?.endDate }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Estado</span>
+ <span class="font-medium text-slate-800">{{ statusLabel(selectedMps()!.status) }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Líneas</span>
+ <span class="font-semibold text-slate-800">{{ selectedMps()?.itemsCount ?? 0 }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Total Planificado</span>
+ <span class="font-semibold text-slate-800">{{ totalPlanned(selectedMps()) | number:'1.2-4' }}</span>
+ </div>
+ </div>
+
+ <div>
+ <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Líneas de Demanda Planificada</h3>
+ <div class="border border-slate-200 rounded-lg overflow-hidden">
+ <table class="glass-table w-full text-xs">
+ <thead class=" border-b text-slate-600 font-semibold uppercase">
+ <tr>
+ <th class="px-3 py-2 text-left">Código</th>
+ <th class="px-3 py-2 text-left">Producto Terminado</th>
+ <th class="px-3 py-2 text-center">Unidad</th>
+ <th class="px-3 py-2 text-right">Cantidad Planificada</th>
+ <th class="px-3 py-2 text-center">Fecha Requerida</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (detail of selectedMps()?.details; track detail.id) {
+ <tr class="hover:">
+ <td class="px-3 py-2 font-mono text-sky-800">{{ detail.itemCode }}</td>
+ <td class="px-3 py-2 font-medium text-slate-800">{{ detail.itemName }}</td>
+ <td class="px-3 py-2 text-center text-slate-600">{{ detail.uom }}</td>
+ <td class="px-3 py-2 text-right font-medium text-slate-800">{{ detail.plannedQuantity | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-center text-slate-700">{{ detail.requiredDate }}</td>
+ </tr>
+ } @empty {
+ <tr>
+ <td colspan="5" class="p-4 text-center text-slate-400">Sin líneas registradas</td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ </div>
+ }
+ </div>
+
+ <div class="px-6 py-3 border-t border-slate-200 glass-subcard flex justify-end gap-3">
+ @if (auth.canWrite('MPS') && selectedMps() && selectedMps()!.status !== 'CLOSED') {
+ <button
+ type="button"
+ (click)="openEditModal(selectedMps()!)"
+ class="px-4 py-2 border border-indigo-300 rounded-lg text-xs font-medium text-indigo-800 bg-white hover:bg-indigo-50 transition-colors">
+ Editar
+ </button>
+ <button
+ type="button"
+ (click)="closeMps(selectedMps()!)"
+ class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 transition-colors">
+ Cerrar Plan
+ </button>
+ }
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="px-4 py-2 lg-btn-secondary rounded-lg text-xs font-medium text-slate-700 transition-colors">
+ Cerrar
+ </button>
+ </div>
+ </div>
+ </div>
+ }
+</div>

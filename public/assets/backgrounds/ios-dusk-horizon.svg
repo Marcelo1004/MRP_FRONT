@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a103d"/>
+      <stop offset="32%" stop-color="#4c1d95"/>
+      <stop offset="62%" stop-color="#c026d3"/>
+      <stop offset="84%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#fdba74"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="52%" cy="68%" r="42%">
+      <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.92"/>
+      <stop offset="32%" stop-color="#fb923c" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#9333ea" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#3b0764" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#831843" stop-opacity="0.62"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2e1065" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#0f0728" stop-opacity="0.98"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#sun)"/>
+  <path d="M-80,720 Q360,560 760,690 T1560,640 T2040,700 L2040,1180 L-80,1180 Z" fill="url(#hill1)"/>
+  <path d="M-120,820 Q420,690 880,790 T1720,740 T2060,820 L2060,1180 L-120,1180 Z" fill="#4a044e" fill-opacity="0.76"/>
+  <path d="M-100,900 Q500,790 1020,890 T2060,850 L2060,1180 L-100,1180 Z" fill="url(#hill2)"/>
+  <path d="M-100,400 C380,290 760,460 1240,340 C1560,260 1780,350 2020,280 L2020,390 C1680,460 1320,370 960,460 C560,560 220,420 -100,490 Z" fill="#f5d0fe" fill-opacity="0.16"/>
+</svg>

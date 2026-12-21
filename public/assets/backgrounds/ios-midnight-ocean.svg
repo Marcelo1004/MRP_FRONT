@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="45%" stop-color="#082f49"/>
+      <stop offset="82%" stop-color="#0c4a6e"/>
+      <stop offset="100%" stop-color="#155e75"/>
+    </linearGradient>
+    <radialGradient id="beam" cx="78%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.58"/>
+      <stop offset="48%" stop-color="#0369a1" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crest" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#082f49" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sea)"/>
+  <rect width="1920" height="1080" fill="url(#beam)"/>
+  <path d="M-120,560 C340,360 720,760 1160,520 C1520,320 1760,520 2080,380 L2080,1200 L-120,1200 Z" fill="url(#crest)"/>
+  <path d="M-120,740 C380,540 760,880 1240,660 C1580,500 1820,660 2080,580 L2080,1200 L-120,1200 Z" fill="#031a2e" fill-opacity="0.72"/>
+  <path d="M-120,900 C460,720 880,1010 1420,820 C1720,710 1900,820 2080,760 L2080,1200 L-120,1200 Z" fill="#020c1b" fill-opacity="0.88"/>
+  <ellipse cx="1480" cy="190" rx="520" ry="220" fill="#7dd3fc" fill-opacity="0.09" transform="rotate(-14 1480 190)"/>
+</svg>

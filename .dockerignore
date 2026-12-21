@@ -1,0 +1,11 @@
+node_modules/
+.angular/
+dist/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.editorconfig
+.prettierrc
+*.log

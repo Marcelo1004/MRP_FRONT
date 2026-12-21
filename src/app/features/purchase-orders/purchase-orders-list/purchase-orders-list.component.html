@@ -1,0 +1,349 @@
+<div class="space-y-6 page-enter">
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+ <div>
+ <h1 class="text-xl font-semibold text-slate-800">Órdenes de Compra</h1>
+ <p class="text-sm text-slate-500 mt-0.5">Gestión de compras, generación desde MRP y recepción en almacén con lotes y Kardex</p>
+ </div>
+
+ <div class="flex flex-wrap items-center gap-2">
+ <button type="button" (click)="exportPdf()"
+ class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg lg-btn-secondary text-xs">
+ Exportar PDF
+ </button>
+ <button type="button" (click)="exportExcel()"
+ class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg lg-btn-secondary text-xs">
+ Exportar Excel
+ </button>
+ @if (auth.canWrite('PURCHASE_ORDERS')) {
+ <button type="button" (click)="openMrpModal()"
+ class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-sky-700 text-sky-800 bg-sky-50 hover:bg-sky-100 text-xs font-semibold">
+ Generar desde MRP
+ </button>
+ <button type="button" (click)="openCreateModal()"
+ class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg lg-btn-primary text-white text-xs font-semibold shadow-sm">
+ + Nueva Orden
+ </button>
+ }
+ </div>
+ </div>
+
+ @if (feedback()) {
+ <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex justify-between items-center">
+ <span>{{ feedback() }}</span>
+ <button type="button" (click)="feedback.set(null)" class="text-emerald-700 font-bold">✕</button>
+ </div>
+ }
+
+ @if (error()) {
+ <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+ {{ error() }}
+ </div>
+ }
+
+ <!-- Filtros -->
+ <div class="glass-card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+ <input type="text" [(ngModel)]="searchFilter" (keyup.enter)="loadOrders(0)" placeholder="Buscar por código o proveedor..."
+ class="text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" />
+ <select [(ngModel)]="statusFilter" (change)="loadOrders(0)"
+ class="text-xs px-3 py-2 border border-slate-300 rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-sky-500">
+ <option value="">Todos los estados</option>
+ <option value="SUGGESTED">Sugerida</option>
+ <option value="APPROVED">Aprobada</option>
+ <option value="ORDERED">Emitida</option>
+ <option value="PARTIALLY_RECEIVED">Recibida Parcial</option>
+ <option value="RECEIVED">Recibida</option>
+ <option value="CANCELLED">Cancelada</option>
+ </select>
+ <select [(ngModel)]="supplierFilter" (change)="loadOrders(0)"
+ class="text-xs px-3 py-2 border border-slate-300 rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-sky-500">
+ <option [ngValue]="null">Todos los proveedores</option>
+ @for (s of suppliers(); track s.id) {
+ <option [ngValue]="s.id">{{ s.code }} - {{ s.name }}</option>
+ }
+ </select>
+ <button type="button" (click)="loadOrders(0)"
+ class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium">
+ Filtrar
+ </button>
+ </div>
+
+ <!-- Tabla -->
+ <div class="glass-card rounded-2xl overflow-hidden">
+ @if (loading()) {
+ <div class="p-8 text-center text-xs text-slate-500">Cargando órdenes de compra...</div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-xs">
+ <thead>
+ <tr class=" border-b text-slate-600 font-semibold uppercase">
+ <th class="px-4 py-3 text-left">Código</th>
+ <th class="px-4 py-3 text-left">Proveedor</th>
+ <th class="px-4 py-3 text-left">Almacén</th>
+ <th class="px-4 py-3 text-left">MRP</th>
+ <th class="px-4 py-3 text-center">Fecha Esp.</th>
+ <th class="px-4 py-3 text-right">Costo Est.</th>
+ <th class="px-4 py-3 text-center">Estado</th>
+ <th class="px-4 py-3 text-right">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (po of page()?.content || []; track po.id) {
+ <tr class="hover:">
+ <td class="px-4 py-3 font-mono font-semibold text-sky-900">{{ po.code }}</td>
+ <td class="px-4 py-3 text-slate-800">{{ po.supplierName }}</td>
+ <td class="px-4 py-3 text-slate-600">{{ po.warehouseName }}</td>
+ <td class="px-4 py-3 font-mono text-slate-600">{{ po.mrpRunCode || '-' }}</td>
+ <td class="px-4 py-3 text-center font-mono text-slate-600">{{ po.expectedDate || '-' }}</td>
+ <td class="px-4 py-3 text-right font-mono text-slate-800">${{ po.totalEstimatedCost | number:'1.2-2' }}</td>
+ <td class="px-4 py-3 text-center">
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border {{ statusColors[po.status] }}">
+ {{ statusLabels[po.status] }}
+ </span>
+ </td>
+ <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+ <button type="button" (click)="selectedPo.set(po)"
+ class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium">Detalle</button>
+ @if (auth.canWrite('PURCHASE_ORDERS') && po.status === 'SUGGESTED') {
+ <button type="button" (click)="approvePo(po)" [disabled]="busy()"
+ class="px-2 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white font-medium">Aprobar</button>
+ }
+ @if (auth.canWrite('PURCHASE_ORDERS') && po.status === 'APPROVED') {
+ <button type="button" (click)="orderPo(po)" [disabled]="busy()"
+ class="px-2 py-1 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-medium">Emitir</button>
+ }
+ @if (canReceive() && (po.status === 'ORDERED' || po.status === 'PARTIALLY_RECEIVED')) {
+ <button type="button" (click)="openReceiveModal(po)" [disabled]="busy()"
+ class="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-medium">Recibir</button>
+ }
+ @if (auth.canWrite('PURCHASE_ORDERS') && (po.status === 'SUGGESTED' || po.status === 'APPROVED')) {
+ <button type="button" (click)="cancelPo(po)" [disabled]="busy()"
+ class="px-2 py-1 rounded border border-red-200 text-red-700 hover:bg-red-50 font-medium">Cancelar</button>
+ }
+ </td>
+ </tr>
+ } @empty {
+ <tr>
+ <td colspan="8" class="px-4 py-8 text-center text-slate-400">No hay órdenes de compra registradas.</td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+
+ @if ((page()?.totalPages ?? 0) > 1) {
+ <div class="px-4 py-3 border-t border-slate-200 glass-subcard flex items-center justify-between text-xs">
+ <span class="text-slate-500">Página {{ currentPageIndex() + 1 }} de {{ page()?.totalPages }} ({{ page()?.totalElements }} registros)</span>
+ <div class="flex gap-2">
+ <button type="button" (click)="loadOrders(currentPageIndex() - 1)" [disabled]="currentPageIndex() === 0"
+ class="px-3 py-1 rounded lg-btn-secondary disabled:opacity-40">Anterior</button>
+ <button type="button" (click)="loadOrders(currentPageIndex() + 1)" [disabled]="currentPageIndex() + 1 >= (page()?.totalPages || 1)"
+ class="px-3 py-1 rounded lg-btn-secondary disabled:opacity-40">Siguiente</button>
+ </div>
+ </div>
+ }
+ }
+ </div>
+</div>
+
+<!-- MODAL DETALLE OC -->
+@if (selectedPo(); as po) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4">
+ <div class="glass-card rounded-2xl max-w-3xl w-full shadow-xl overflow-hidden">
+ <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+ <div>
+ <h3 class="text-base font-semibold text-slate-800">{{ po.code }} — {{ po.supplierName }}</h3>
+ <p class="text-xs text-slate-500">Almacén: {{ po.warehouseName }} | Fecha Orden: {{ po.orderDate }} | Estado: {{ statusLabels[po.status] }}</p>
+ </div>
+ <button type="button" (click)="selectedPo.set(null)" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+ </div>
+ <div class="p-6 max-h-[70vh] overflow-y-auto space-y-4">
+ @if (po.notes) {
+ <p class="text-xs glass-subcard p-3 rounded-lg border border-slate-200 text-slate-700">{{ po.notes }}</p>
+ }
+ <table class="glass-table w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+ <thead class="bg-slate-100 text-slate-600 uppercase">
+ <tr>
+ <th class="px-3 py-2 text-left">Artículo</th>
+ <th class="px-3 py-2 text-center">UOM</th>
+ <th class="px-3 py-2 text-right">Cantidad</th>
+ <th class="px-3 py-2 text-right">Recibido</th>
+ <th class="px-3 py-2 text-right">Pendiente</th>
+ <th class="px-3 py-2 text-right">Costo Unit.</th>
+ <th class="px-3 py-2 text-right">Subtotal</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (d of po.details; track d.id) {
+ <tr>
+ <td class="px-3 py-2 font-medium text-slate-800">{{ d.itemCode }} - {{ d.itemName }}</td>
+ <td class="px-3 py-2 text-center font-mono">{{ d.uom }}</td>
+ <td class="px-3 py-2 text-right">{{ d.quantity | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right text-emerald-700">{{ d.receivedQuantity | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right font-semibold text-amber-700">{{ d.remainingQuantity | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right font-mono">${{ d.unitCost | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right font-mono">${{ d.lineTotal | number:'1.2-2' }}</td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ <div class="px-6 py-3 border-t border-slate-200 glass-subcard flex justify-end">
+ <button type="button" (click)="selectedPo.set(null)" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-medium bg-white">Cerrar</button>
+ </div>
+ </div>
+ </div>
+}
+
+<!-- MODAL CREAR OC -->
+@if (isCreateOpen()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4">
+ <div class="glass-card rounded-2xl max-w-2xl w-full shadow-xl overflow-hidden">
+ <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+ <h3 class="text-base font-semibold text-slate-800">Nueva Orden de Compra</h3>
+ <button type="button" (click)="isCreateOpen.set(false)" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+ </div>
+ <div class="p-6 max-h-[75vh] overflow-y-auto space-y-4">
+ @if (modalError()) {
+ <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">{{ modalError() }}</div>
+ }
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Proveedor *</label>
+ <select [(ngModel)]="createSupplierId" class="w-full text-xs p-2 border border-slate-300 rounded-lg glass-input">
+ @for (s of suppliers(); track s.id) {
+ <option [ngValue]="s.id">{{ s.name }}</option>
+ }
+ </select>
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Almacén Destino *</label>
+ <select [(ngModel)]="createWarehouseId" class="w-full text-xs p-2 border border-slate-300 rounded-lg glass-input">
+ @for (w of warehouses(); track w.id) {
+ <option [ngValue]="w.id">{{ w.name }}</option>
+ }
+ </select>
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha Esperada</label>
+ <input type="date" [(ngModel)]="createExpectedDate" class="w-full text-xs p-2 border border-slate-300 rounded-lg" />
+ </div>
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Notas</label>
+ <input type="text" [(ngModel)]="createNotes" class="w-full text-xs p-2 border border-slate-300 rounded-lg" />
+ </div>
+ <div class="space-y-2">
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-semibold text-slate-700">Líneas de compra</span>
+ <button type="button" (click)="addCreateLine()" class="text-xs text-sky-700 font-semibold">+ Agregar línea</button>
+ </div>
+ @for (line of createLines; track $index) {
+ <div class="grid grid-cols-12 gap-2 items-center">
+ <select [(ngModel)]="line.itemId" (change)="onCreateItemChange($index)" class="col-span-6 text-xs p-2 border border-slate-300 rounded-lg glass-input">
+ <option [ngValue]="null">-- Artículo --</option>
+ @for (it of items(); track it.id) {
+ <option [ngValue]="it.id">{{ it.code }} - {{ it.name }}</option>
+ }
+ </select>
+ <input type="number" step="0.01" [(ngModel)]="line.quantity" placeholder="Cantidad" class="col-span-3 text-xs p-2 border border-slate-300 rounded-lg" />
+ <input type="number" step="0.01" [(ngModel)]="line.unitCost" placeholder="Costo Unit." class="col-span-2 text-xs p-2 border border-slate-300 rounded-lg" />
+ <button type="button" (click)="removeCreateLine($index)" class="col-span-1 text-red-600 text-xs font-bold">✕</button>
+ </div>
+ }
+ </div>
+ </div>
+ <div class="px-6 py-3 border-t border-slate-200 glass-subcard flex justify-end gap-2">
+ <button type="button" (click)="isCreateOpen.set(false)" class="px-4 py-2 border border-slate-300 rounded-lg text-xs bg-white">Cancelar</button>
+ <button type="button" (click)="submitCreate()" [disabled]="busy()" class="px-4 py-2 rounded-lg bg-sky-800 text-white text-xs font-semibold disabled:opacity-50">Guardar Orden</button>
+ </div>
+ </div>
+ </div>
+}
+
+<!-- MODAL GENERAR DESDE MRP -->
+@if (isMrpModalOpen()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4">
+ <div class="glass-card rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+ <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+ <h3 class="text-base font-semibold text-slate-800">Generar Órdenes de Compra desde MRP</h3>
+ <button type="button" (click)="isMrpModalOpen.set(false)" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+ </div>
+ <div class="p-6 space-y-4">
+ @if (modalError()) {
+ <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">{{ modalError() }}</div>
+ }
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Corrida MRP *</label>
+ <select [(ngModel)]="selectedMrpRunId" class="w-full text-xs p-2 border border-slate-300 rounded-lg glass-input">
+ <option [ngValue]="null">-- Selecciona corrida MRP --</option>
+ @for (r of mrpRuns(); track r.id) {
+ @if (r.status !== 'CANCELLED') {
+ <option [ngValue]="r.id">{{ r.runCode }} — {{ r.finishedItemName }} ({{ r.status }})</option>
+ }
+ }
+ </select>
+ </div>
+ </div>
+ <div class="px-6 py-3 border-t border-slate-200 glass-subcard flex justify-end gap-2">
+ <button type="button" (click)="isMrpModalOpen.set(false)" class="px-4 py-2 border border-slate-300 rounded-lg text-xs bg-white">Cancelar</button>
+ <button type="button" (click)="submitGenerateFromMrp()" [disabled]="busy()" class="px-4 py-2 rounded-lg bg-sky-800 text-white text-xs font-semibold disabled:opacity-50">Generar</button>
+ </div>
+ </div>
+ </div>
+}
+
+<!-- MODAL RECEPCION -->
+@if (receivingPo(); as po) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4">
+ <div class="glass-card rounded-2xl max-w-2xl w-full shadow-xl overflow-hidden">
+ <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+ <h3 class="text-base font-semibold text-slate-800">Recibir Mercadería — {{ po.code }}</h3>
+ <button type="button" (click)="receivingPo.set(null)" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+ </div>
+ <div class="p-6 max-h-[75vh] overflow-y-auto space-y-4">
+ @if (modalError()) {
+ <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">{{ modalError() }}</div>
+ }
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Número de Lote (opcional)</label>
+ <input type="text" [(ngModel)]="receiveBatchNumber" placeholder="Auto: LOT-{{ po.code }}-1" class="w-full text-xs p-2 border border-slate-300 rounded-lg" />
+ </div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 mb-1">Notas de recepción</label>
+ <input type="text" [(ngModel)]="receiveNotes" class="w-full text-xs p-2 border border-slate-300 rounded-lg" />
+ </div>
+ </div>
+ <table class="glass-table w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+ <thead class="bg-slate-100 text-slate-600 uppercase">
+ <tr>
+ <th class="px-3 py-2 text-left">Artículo</th>
+ <th class="px-3 py-2 text-right">Pendiente</th>
+ <th class="px-3 py-2 text-right">Recibir Ahora</th>
+ <th class="px-3 py-2 text-center">Vencimiento</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (line of receiveLines; track line.itemId) {
+ <tr>
+ <td class="px-3 py-2">{{ line.itemCode }} - {{ line.itemName }}</td>
+ <td class="px-3 py-2 text-right font-mono">{{ line.remaining | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right">
+ <input type="number" step="0.01" [max]="line.remaining" min="0" [(ngModel)]="line.quantity"
+ class="w-24 text-right text-xs p-1.5 border border-slate-300 rounded" />
+ </td>
+ <td class="px-3 py-2 text-center">
+ <input type="date" [(ngModel)]="line.expirationDate" class="text-xs p-1.5 border border-slate-300 rounded" />
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ <div class="px-6 py-3 border-t border-slate-200 glass-subcard flex justify-end gap-2">
+ <button type="button" (click)="receivingPo.set(null)" class="px-4 py-2 border border-slate-300 rounded-lg text-xs bg-white">Cancelar</button>
+ <button type="button" (click)="submitReceive()" [disabled]="busy()" class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50">Confirmar Recepción</button>
+ </div>
+ </div>
+ </div>
+}

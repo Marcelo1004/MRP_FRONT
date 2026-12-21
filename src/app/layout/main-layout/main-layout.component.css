@@ -1,0 +1,5 @@
+/* Sidebar nav icon color normalization */
+[routerLinkActive] .w-5.h-5 svg,
+[routerLinkActive] span svg {
+  color: inherit;
+}

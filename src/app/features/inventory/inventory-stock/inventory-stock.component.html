@@ -1,0 +1,557 @@
+<div class="space-y-6 page-enter">
+
+ <!-- Page Header -->
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+ <div>
+ <h1 class="text-xl font-semibold text-slate-800">Inventario y Kardex</h1>
+ <p class="text-sm text-slate-500 mt-0.5">Control de saldos físicos, asignaciones y libro mayor de movimientos</p>
+ </div>
+ <div class="flex flex-wrap items-center gap-2">
+ <button
+ type="button"
+ (click)="exportReport('pdf')"
+ class="inline-flex items-center gap-1.5 text-slate-700 lg-btn-secondary text-xs font-medium px-3 py-2 rounded-lg transition-colors shadow-xs">
+ Exportar PDF
+ </button>
+ <button
+ type="button"
+ (click)="exportReport('xlsx')"
+ class="inline-flex items-center gap-1.5 lg-btn-secondary text-emerald-700 border border-emerald-200 text-xs font-medium px-3 py-2 rounded-lg transition-colors shadow-xs">
+ Exportar Excel
+ </button>
+ @if (auth.canWrite('INVENTORY')) {
+ <button
+ id="register-movement-btn"
+ (click)="openMovementModal()"
+ type="button"
+ class="inline-flex items-center justify-center gap-2 lg-btn-primary text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shadow-sm">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+ </svg>
+ Registrar movimiento
+ </button>
+ }
+ </div>
+ </div>
+
+ <!-- View Switcher Tabs -->
+ <div class="flex border-b border-slate-200">
+ <button
+ type="button"
+ (click)="switchTab('stock')"
+ class="py-2.5 px-5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2"
+ [class.border-sky-800]="activeTab() === 'stock'"
+ [class.text-sky-800]="activeTab() === 'stock'"
+ [class.border-transparent]="activeTab() !== 'stock'"
+ [class.text-slate-500]="activeTab() !== 'stock'"
+ [class.hover:text-slate-700]="activeTab() !== 'stock'">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+ </svg>
+ Stock Actual por Almacén
+ </button>
+ <button
+ type="button"
+ (click)="switchTab('kardex')"
+ class="py-2.5 px-5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2"
+ [class.border-sky-800]="activeTab() === 'kardex'"
+ [class.text-sky-800]="activeTab() === 'kardex'"
+ [class.border-transparent]="activeTab() !== 'kardex'"
+ [class.text-slate-500]="activeTab() !== 'kardex'"
+ [class.hover:text-slate-700]="activeTab() !== 'kardex'">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"/>
+ </svg>
+ Movimientos de Kardex
+ </button>
+ </div>
+
+ <!-- TAB 1: Stock Actual -->
+ @if (activeTab() === 'stock') {
+ @if (criticalCount() > 0 && !criticalOnly()) {
+ <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-3">
+ <div class="flex items-center gap-2">
+ <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-200 text-amber-900 font-bold">!</span>
+ <span><strong>Alerta de Stock Crítico:</strong> Se detectaron <strong>{{ criticalCount() }}</strong> registros por debajo del stock de seguridad o agotados en esta página.</span>
+ </div>
+ <button
+ type="button"
+ (click)="toggleCriticalOnly()"
+ class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition-colors">
+ Ver solo críticos
+ </button>
+ </div>
+ }
+
+ <div class="glass-card rounded-2xl overflow-hidden">
+ <!-- Filtros de Stock -->
+ <div class="p-4 glass-subcard flex flex-wrap items-center justify-between gap-3">
+ <div class="flex flex-wrap items-center gap-3">
+ <select
+ [value]="selectedStockWarehouseId() ?? ''"
+ (change)="onStockWarehouseChange($event)"
+ class="text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-700 focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 outline-none">
+ <option value="">Todos los almacenes</option>
+ @for (w of warehouses(); track w.id) {
+ <option [value]="w.id">{{ w.name }} ({{ w.code }})</option>
+ }
+ </select>
+
+ <button
+ type="button"
+ (click)="toggleCriticalOnly()"
+ class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors"
+ [class.bg-rose-50]="criticalOnly()"
+ [class.text-rose-700]="criticalOnly()"
+ [class.border-rose-300]="criticalOnly()"
+ [class.bg-white]="!criticalOnly()"
+ [class.text-slate-700]="!criticalOnly()"
+ [class.border-slate-300]="!criticalOnly()">
+ <span>{{ criticalOnly() ? 'Mostrando Solo Críticos' : 'Filtrar Stock Crítico' }}</span>
+ </button>
+ </div>
+ </div>
+ @if (loadingStock()) {
+ <div class="flex items-center justify-center py-20 text-slate-400 text-sm">
+ <svg class="animate-spin w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+ </svg>
+ Cargando inventario consolidado...
+ </div>
+ } @else if (stockError()) {
+ <div class="p-6 text-center text-red-600 text-sm bg-red-50 border-b border-red-100">
+ {{ stockError() }}
+ </div>
+ } @else if (!stockPage()?.content?.length) {
+ <div class="p-16 text-center text-slate-400 text-sm">
+ No hay registros de inventario disponibles. Utilice "Registrar movimiento" para inicializar stock.
+ </div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-sm text-left">
+ <thead>
+ <tr class=" border-b text-xs font-semibold text-slate-600 uppercase tracking-wider">
+ <th class="px-5 py-3.5">Almacén</th>
+ <th class="px-5 py-3.5">Código Artículo</th>
+ <th class="px-5 py-3.5">Descripción del Artículo</th>
+ <th class="px-5 py-3.5">UOM</th>
+ <th class="px-5 py-3.5 text-right">Físico</th>
+ <th class="px-5 py-3.5 text-right">Asignado</th>
+ <th class="px-5 py-3.5 text-right">Disponible</th>
+ <th class="px-5 py-3.5 text-right">Seguridad</th>
+ <th class="px-5 py-3.5 text-center">Estado</th>
+ <th class="px-5 py-3.5 text-right">Última Act.</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (st of stockPage()!.content; track st.id) {
+ <tr class="hover: transition-colors" [class.bg-rose-50/40]="st.stockStatus === 'OUT_OF_STOCK'" [class.bg-amber-50/40]="st.stockStatus === 'CRITICAL'">
+ <td class="px-5 py-3.5">
+ <span class="font-medium text-slate-800">{{ st.warehouseName }}</span>
+ <span class="text-xs font-mono text-slate-400 block">{{ st.warehouseCode }}</span>
+ </td>
+ <td class="px-5 py-3.5 font-mono text-sky-800 font-semibold">{{ st.itemCode }}</td>
+ <td class="px-5 py-3.5 text-slate-800">{{ st.itemName }}</td>
+ <td class="px-5 py-3.5 text-slate-500 font-medium text-xs">{{ st.itemUom }}</td>
+ <td class="px-5 py-3.5 text-right text-slate-700 font-medium">{{ st.physicalStock }}</td>
+ <td class="px-5 py-3.5 text-right text-slate-400">{{ st.allocatedStock }}</td>
+ <td class="px-5 py-3.5 text-right">
+ <span
+ class="font-semibold"
+ [class.text-emerald-700]="st.availableStock > 0 && st.stockStatus === 'OK'"
+ [class.text-amber-700]="st.stockStatus === 'CRITICAL'"
+ [class.text-red-600]="st.availableStock <= 0 || st.stockStatus === 'OUT_OF_STOCK'">
+ {{ st.availableStock }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-right text-slate-500 font-mono text-xs">{{ st.safetyStock ?? 0 }}</td>
+ <td class="px-5 py-3.5 text-center">
+ @if (st.stockStatus === 'OUT_OF_STOCK') {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">Sin Stock</span>
+ } @else if (st.stockStatus === 'CRITICAL') {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Crítico</span>
+ } @else {
+ <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">OK</span>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-right text-slate-400 text-xs">
+ {{ st.updatedAt ? (st.updatedAt | slice:0:10) : '—' }}
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+
+ @if (stockPage()!.totalPages > 1) {
+ <div class="flex items-center justify-between px-5 py-3 border-t border-slate-100 text-xs text-slate-500">
+ <span>Total: {{ stockPage()!.totalElements }} registros — Página {{ (stockPage()!.pageNumber ?? stockPage()!.number ?? 0) + 1 }} de {{ stockPage()!.totalPages }}</span>
+ <div class="flex items-center gap-2">
+ <button
+ type="button"
+ [disabled]="stockPage()!.first"
+ (click)="loadStock((stockPage()!.pageNumber ?? stockPage()!.number ?? 0) - 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Anterior
+ </button>
+ <button
+ type="button"
+ [disabled]="stockPage()!.last"
+ (click)="loadStock((stockPage()!.pageNumber ?? stockPage()!.number ?? 0) + 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Siguiente
+ </button>
+ </div>
+ </div>
+ }
+ }
+ </div>
+ }
+
+ <!-- TAB 2: Kardex Movements -->
+ @if (activeTab() === 'kardex') {
+ <div class="glass-card rounded-2xl overflow-hidden">
+ <!-- Barra superior de filtros reactivos -->
+ <div class="p-4 glass-subcard flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+ <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+ <!-- Filtro por Almacén -->
+ <div class="flex-1 min-w-[200px]">
+ <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+ Almacén
+ </label>
+ <select
+ [value]="selectedKardexWarehouseId() ?? ''"
+ (change)="onKardexWarehouseChange($event)"
+ class="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-700 focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 outline-none transition-colors">
+ <option value="">Todos los almacenes</option>
+ @for (w of warehouses(); track w.id) {
+ <option [value]="w.id">{{ w.name }} ({{ w.code }})</option>
+ }
+ </select>
+ </div>
+
+ <!-- Filtro por Artículo -->
+ <div class="flex-1 min-w-[220px]">
+ <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+ Artículo
+ </label>
+ <select
+ [value]="selectedKardexItemId() ?? ''"
+ (change)="onKardexItemChange($event)"
+ class="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-700 focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 outline-none transition-colors">
+ <option value="">Todos los artículos</option>
+ @for (it of items(); track it.id) {
+ <option [value]="it.id">{{ it.code }} - {{ it.name }}</option>
+ }
+ </select>
+ </div>
+ </div>
+
+ <!-- Botón Limpiar Filtros -->
+ @if (selectedKardexWarehouseId() !== null || selectedKardexItemId() !== null) {
+ <div class="self-end sm:self-auto sm:pt-4">
+ <button
+ type="button"
+ (click)="clearKardexFilters()"
+ class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-sky-800 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors shadow-xs">
+ <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ Limpiar filtros
+ </button>
+ </div>
+ }
+ </div>
+
+ @if (loadingMovements()) {
+ <div class="flex items-center justify-center py-20 text-slate-400 text-sm">
+ <svg class="animate-spin w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+ </svg>
+ Cargando libro de movimientos...
+ </div>
+ } @else if (movementsError()) {
+ <div class="p-6 text-center text-red-600 text-sm bg-red-50 border-b border-red-100">
+ {{ movementsError() }}
+ </div>
+ } @else if (!movementsPage()?.content?.length) {
+ <div class="p-16 text-center text-slate-400 text-sm">
+ No hay movimientos de inventario registrados aún.
+ </div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-sm text-left">
+ <thead>
+ <tr class=" border-b text-xs font-semibold text-slate-600 uppercase tracking-wider">
+ <th class="px-5 py-3.5">Fecha</th>
+ <th class="px-5 py-3.5">Almacén</th>
+ <th class="px-5 py-3.5">Artículo</th>
+ <th class="px-5 py-3.5">Tipo Movimiento</th>
+ <th class="px-5 py-3.5 text-right">Cantidad</th>
+ <th class="px-5 py-3.5 text-right">Saldo Ant.</th>
+ <th class="px-5 py-3.5 text-right">Nuevo Saldo</th>
+ <th class="px-5 py-3.5">Documento Ref.</th>
+ <th class="px-5 py-3.5">Motivo</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (m of movementsPage()!.content; track m.id) {
+ <tr class="hover: transition-colors">
+ <td class="px-5 py-3.5 font-mono text-slate-500 text-xs whitespace-nowrap">
+ {{ m.createdAt | slice:0:19 }}
+ </td>
+ <td class="px-5 py-3.5 text-slate-800 font-medium whitespace-nowrap">{{ m.warehouseName }}</td>
+ <td class="px-5 py-3.5">
+ <span class="font-mono text-sky-800 font-semibold block text-xs">{{ m.itemCode }}</span>
+ <span class="text-slate-800 text-xs">{{ m.itemName }}</span>
+ </td>
+ <td class="px-5 py-3.5 whitespace-nowrap">
+ <span
+ class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border"
+ [class]="movementTypeColors[m.movementType]">
+ {{ movementTypeLabels[m.movementType] || m.movementType }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-right font-semibold text-slate-800">{{ m.quantity }}</td>
+ <td class="px-5 py-3.5 text-right text-slate-400 text-xs">{{ m.previousStock ?? m.quantityBefore ?? '—' }}</td>
+ <td class="px-5 py-3.5 text-right text-slate-800 font-medium text-xs">{{ m.newStock ?? m.quantityAfter ?? '—' }}</td>
+ <td class="px-5 py-3.5 text-slate-600 font-mono text-xs">{{ m.referenceDocument ?? m.reference ?? '—' }}</td>
+ <td class="px-5 py-3.5 text-slate-600 text-xs max-w-xs truncate">{{ m.reason ?? m.notes ?? '—' }}</td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+
+ @if (movementsPage()!.totalPages > 1) {
+ <div class="flex items-center justify-between px-5 py-3 border-t border-slate-100 text-xs text-slate-500">
+ <span>Total: {{ movementsPage()!.totalElements }} movimientos — Página {{ (movementsPage()!.pageNumber ?? movementsPage()!.number ?? 0) + 1 }} de {{ movementsPage()!.totalPages }}</span>
+ <div class="flex items-center gap-2">
+ <button
+ type="button"
+ [disabled]="movementsPage()!.first"
+ (click)="loadMovements((movementsPage()!.pageNumber ?? movementsPage()!.number ?? 0) - 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Anterior
+ </button>
+ <button
+ type="button"
+ [disabled]="movementsPage()!.last"
+ (click)="loadMovements((movementsPage()!.pageNumber ?? movementsPage()!.number ?? 0) + 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Siguiente
+ </button>
+ </div>
+ </div>
+ }
+ }
+ </div>
+ }
+
+ <!-- Modal Registro de Movimiento -->
+ @if (isModalOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 "
+ (click)="closeModal()">
+
+ <div
+ class="glass-modal modal-enter rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+ (click)="$event.stopPropagation()">
+
+ <!-- Header -->
+ <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 glass-subcard">
+ <div>
+ <h2 class="text-base font-semibold text-slate-800">
+ Registrar Movimiento de Inventario
+ </h2>
+ <p class="text-xs text-slate-500 mt-0.5">
+ Actualice existencias mediante entrada, salida o ajuste en el Kardex
+ </p>
+ </div>
+ <button
+ type="button"
+ (click)="closeModal()"
+ class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+ aria-label="Cerrar modal">
+ <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+ </svg>
+ </button>
+ </div>
+
+ <!-- Form -->
+ <form [formGroup]="movementForm" (ngSubmit)="onSubmitMovement()" class="flex-1 overflow-y-auto p-6 space-y-4">
+
+ <!-- Specific Insufficient Stock Alert Banner -->
+ @if (isInsufficientStockError()) {
+ <div class="p-4 rounded-xl bg-red-50 border-2 border-red-300 text-red-800 text-xs flex items-start gap-3 shadow-sm">
+ <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+ </svg>
+ <div>
+ <div class="font-bold text-red-900 text-sm mb-0.5">Saldo Insuficiente en Almacén</div>
+ <p>{{ modalError() }}</p>
+ <p class="text-[11px] text-red-700 mt-1">Verifique la cantidad solicitada frente al stock físico disponible en el almacén de origen.</p>
+ </div>
+ </div>
+ } @else if (modalError()) {
+ <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+ <svg class="w-4 h-4 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+ </svg>
+ <span>{{ modalError() }}</span>
+ </div>
+ }
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <!-- Almacén -->
+ <div>
+ <label for="mov-warehouseId" class="block text-xs font-semibold text-slate-700 mb-1">
+ Almacén Destino / Origen <span class="text-red-500">*</span>
+ </label>
+ <select
+ id="mov-warehouseId"
+ formControlName="warehouseId"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input"
+ [class.border-red-400]="isFieldInvalid('warehouseId')"
+ [class.border-slate-300]="!isFieldInvalid('warehouseId')">
+ <option [ngValue]="null">— Seleccione un almacén —</option>
+ @for (w of warehouses(); track w.id) {
+ <option [value]="w.id">{{ w.code }} - {{ w.name }}</option>
+ }
+ </select>
+ @if (isFieldInvalid('warehouseId')) {
+ <p class="text-red-600 text-xs mt-1">Debe seleccionar un almacén.</p>
+ }
+ </div>
+
+ <!-- Tipo de Movimiento -->
+ <div>
+ <label for="mov-type" class="block text-xs font-semibold text-slate-700 mb-1">
+ Tipo de Transacción <span class="text-red-500">*</span>
+ </label>
+ <select
+ id="mov-type"
+ formControlName="movementType"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input"
+ [class.border-red-400]="isFieldInvalid('movementType')"
+ [class.border-slate-300]="!isFieldInvalid('movementType')">
+ @for (t of allowedMovementTypes; track t) {
+ <option [value]="t">{{ movementTypeLabels[t] }}</option>
+ }
+ </select>
+ @if (isFieldInvalid('movementType')) {
+ <p class="text-red-600 text-xs mt-1">Seleccione un tipo de movimiento.</p>
+ }
+ </div>
+ </div>
+
+ <!-- Artículo -->
+ <div>
+ <label for="mov-itemId" class="block text-xs font-semibold text-slate-700 mb-1">
+ Artículo <span class="text-red-500">*</span>
+ </label>
+ <select
+ id="mov-itemId"
+ formControlName="itemId"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 glass-input"
+ [class.border-red-400]="isFieldInvalid('itemId')"
+ [class.border-slate-300]="!isFieldInvalid('itemId')">
+ <option [ngValue]="null">— Seleccione un artículo —</option>
+ @for (item of items(); track item.id) {
+ <option [value]="item.id">[{{ item.code }}] {{ item.name }} ({{ item.uom }})</option>
+ }
+ </select>
+ @if (isFieldInvalid('itemId')) {
+ <p class="text-red-600 text-xs mt-1">Debe seleccionar un artículo.</p>
+ }
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ <!-- Cantidad -->
+ <div>
+ <label for="mov-quantity" class="block text-xs font-semibold text-slate-700 mb-1">
+ Cantidad a Procesar <span class="text-red-500">*</span>
+ </label>
+ <input
+ id="mov-quantity"
+ type="number"
+ min="0.0001"
+ step="any"
+ formControlName="quantity"
+ placeholder="10.00"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+ [class.border-red-400]="isFieldInvalid('quantity')"
+ [class.border-slate-300]="!isFieldInvalid('quantity')"/>
+ @if (isFieldInvalid('quantity')) {
+ <p class="text-red-600 text-xs mt-1">La cantidad debe ser mayor a 0.</p>
+ }
+ </div>
+
+ <!-- Documento de Referencia -->
+ <div>
+ <label for="mov-referenceDocument" class="block text-xs font-semibold text-slate-700 mb-1">
+ Documento de Referencia (Opcional)
+ </label>
+ <input
+ id="mov-referenceDocument"
+ type="text"
+ formControlName="referenceDocument"
+ placeholder="FAC-8921 / OC-304"
+ class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"/>
+ </div>
+ </div>
+
+ <!-- Motivo -->
+ <div>
+ <label for="mov-reason" class="block text-xs font-semibold text-slate-700 mb-1">
+ Motivo / Justificación <span class="text-red-500">*</span>
+ </label>
+ <textarea
+ id="mov-reason"
+ rows="2"
+ formControlName="reason"
+ placeholder="Describa la justificación del movimiento (recepción de proveedor, lote de producción, ajuste por inventario físico...)"
+ class="w-full px-3 py-2 text-sm border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+ [class.border-red-400]="isFieldInvalid('reason')"
+ [class.border-slate-300]="!isFieldInvalid('reason')"></textarea>
+ @if (isFieldInvalid('reason')) {
+ <p class="text-red-600 text-xs mt-1">El motivo es obligatorio (máx. 250 caracteres).</p>
+ }
+ </div>
+
+ </form>
+
+ <!-- Footer -->
+ <div class="px-6 py-4 border-t border-slate-100 glass-subcard flex items-center justify-end gap-3">
+ <button
+ type="button"
+ (click)="closeModal()"
+ [disabled]="submitting()"
+ class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg transition-colors disabled:opacity-50">
+ Cancelar
+ </button>
+ <button
+ type="button"
+ (click)="onSubmitMovement()"
+ [disabled]="submitting()"
+ class="inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-medium text-white bg-sky-800 hover:bg-sky-700 active:bg-sky-900 rounded-lg shadow-sm transition-colors disabled:opacity-50">
+ @if (submitting()) {
+ <svg class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+ </svg>
+ <span>Registrando...</span>
+ } @else {
+ <span>Confirmar movimiento</span>
+ }
+ </button>
+ </div>
+
+ </div>
+ </div>
+ }
+
+</div>

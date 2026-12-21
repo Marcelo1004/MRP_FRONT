@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#071a3e"/>
+      <stop offset="48%" stop-color="#0d3b7d"/>
+      <stop offset="100%" stop-color="#1d74d6"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="72%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#60d5ff" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="#2563eb" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0b1f4d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="20%" cy="78%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#1e3a8a" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#071a3e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave1" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.88"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#a5f3fc" stop-opacity="0.58"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0.1" y1="1" x2="0.9" y2="0">
+      <stop offset="0%" stop-color="#031538" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#0e4ea3" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="wave3" x1="0" y1="0.2" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.52"/>
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="1080" fill="url(#glow1)"/>
+  <rect width="1920" height="1080" fill="url(#glow2)"/>
+  <path d="M-120,640 C260,420 560,820 980,580 C1380,350 1620,640 2060,360 L2060,1200 L-120,1200 Z" fill="url(#wave1)"/>
+  <path d="M-140,780 C320,560 680,920 1120,660 C1480,440 1760,690 2080,520 L2080,1200 L-140,1200 Z" fill="url(#wave2)"/>
+  <path d="M-100,480 C360,260 640,680 1080,410 C1440,190 1680,440 2040,160 L2040,560 C1660,720 1320,460 960,680 C580,910 240,620 -100,760 Z" fill="url(#wave3)"/>
+  <circle cx="1440" cy="240" r="320" fill="#bae6fd" fill-opacity="0.12"/>
+  <circle cx="420" cy="860" r="420" fill="#0ea5e9" fill-opacity="0.14"/>
+</svg>

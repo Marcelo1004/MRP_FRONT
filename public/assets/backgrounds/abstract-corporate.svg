@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="ac-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="ac-m1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="100%" stop-color="#0f2544"/>
+    </linearGradient>
+    <linearGradient id="ac-m2" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#0c4a6e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#ac-sky)"/>
+  <polygon points="0,720 480,460 1020,690 1540,420 1920,620 1920,1080 0,1080" fill="url(#ac-m1)"/>
+  <polygon points="0,840 360,680 860,820 1340,610 1920,820 1920,1080 0,1080" fill="url(#ac-m2)" opacity="0.88"/>
+  <polygon points="0,950 620,820 1160,920 1680,790 1920,900 1920,1080 0,1080" fill="#091529"/>
+</svg>

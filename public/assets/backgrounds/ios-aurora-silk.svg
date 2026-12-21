@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#052e2b"/>
+      <stop offset="50%" stop-color="#0b3a4a"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <radialGradient id="a1" cx="25%" cy="35%" r="52%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.85"/>
+      <stop offset="52%" stop-color="#059669" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#052e2b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="a2" cx="76%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.82"/>
+      <stop offset="55%" stop-color="#0284c7" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#0b3a4a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="a3" cx="62%" cy="82%" r="50%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.72"/>
+      <stop offset="58%" stop-color="#4338ca" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#172554" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#67e8f9" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#a5b4fc" stop-opacity="0.42"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#base)"/>
+  <rect width="1920" height="1080" fill="url(#a1)"/>
+  <rect width="1920" height="1080" fill="url(#a2)"/>
+  <rect width="1920" height="1080" fill="url(#a3)"/>
+  <path d="M-120,860 C280,520 680,180 1120,440 C1440,630 1680,260 2060,120 L2060,460 C1680,680 1320,820 960,590 C620,370 280,780 -120,1040 Z" fill="url(#ribbon)"/>
+  <path d="M-120,320 C360,720 820,260 1280,580 C1580,780 1820,560 2060,420 L2060,640 C1760,840 1440,940 1120,700 C740,420 340,860 -120,560 Z" fill="#a7f3d0" fill-opacity="0.16"/>
+</svg>

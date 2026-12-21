@@ -1,0 +1,397 @@
+<div class="p-6 max-w-7xl mx-auto space-y-6 relative min-h-[600px]">
+
+ @if (!hasCustomRoles()) {
+ <div class="absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-900/20 backdrop-blur-[2px] rounded-2xl">
+ <div class="max-w-md w-full glass-modal modal-enter rounded-2xl shadow-2xl p-8 text-center space-y-5">
+ <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shadow-inner">
+ <svg class="w-8 h-8 text-amber-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+ </svg>
+ </div>
+ <div>
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 mb-2">
+ Función Premium
+ </span>
+ <h2 class="text-xl font-bold text-slate-800">🔒 Roles y Permisos personalizados</h2>
+ <p class="text-xs font-semibold uppercase tracking-wider text-amber-700 mt-1">Disponible desde Plan Profesional</p>
+ <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+ Mejora a <strong>Plan Profesional</strong> o <strong>Plan Empresarial</strong> para crear roles personalizados, editar matrices granulares de permisos y configurar accesos a medida para tu equipo.
+ </p>
+
+ @if (savedCustomRolesCount() > 0) {
+ <div class="mt-4 p-3 glass-subcard rounded-xl text-left text-xs text-slate-700 flex items-start gap-2">
+ <span class="text-base shrink-0">💾</span>
+ <div>
+ <p class="font-semibold text-slate-800">Tienes {{ savedCustomRolesCount() }} roles personalizados guardados.</p>
+ <p class="text-slate-500 mt-0.5">Se conservarán y volverán a estar disponibles si mejoras tu plan.</p>
+ </div>
+ </div>
+ }
+
+ @if (usersWithCustomRolesCount() > 0) {
+ <div class="mt-3 p-3 bg-amber-50 border border-amber-300 rounded-xl text-left text-xs text-amber-900 flex items-start gap-2">
+ <span class="text-base shrink-0">⚠️</span>
+ <div>
+ <p class="font-bold text-amber-950">Regularización requerida:</p>
+ <p class="mt-0.5 font-medium">Debes reasignar {{ usersWithCustomRolesCount() }} usuarios a roles base para completar el cambio de plan.</p>
+ </div>
+ </div>
+ }
+ </div>
+ <div class="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+ @if (usersWithCustomRolesCount() > 0) {
+ <button
+ type="button"
+ (click)="goToUsers()"
+ class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-sm font-semibold rounded-xl shadow-sm transition-all">
+ <svg class="w-4 h-4 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+ </svg>
+ Gestionar usuarios
+ </button>
+ }
+ <button
+ type="button"
+ (click)="goToUpgrade()"
+ class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-sky-800 hover:bg-sky-900 text-white text-sm font-semibold rounded-xl shadow-md hover:shadow-lg transition-all">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+ </svg>
+ Mejorar mi plan
+ </button>
+ </div>
+ </div>
+ </div>
+ }
+
+ <div [class.filter]="!hasCustomRoles()" [class.blur-sm]="!hasCustomRoles()" [class.pointer-events-none]="!hasCustomRoles()" [class.select-none]="!hasCustomRoles()" class="space-y-6">
+ <!-- Header -->
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+ <div>
+ <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Matriz de Roles y Permisos Granulares</h1>
+ <p class="text-sm text-slate-500 mt-1">
+ Configure qué módulos y acciones operativas específicas (CRUD, ejecución, cambio de estado) puede ejecutar cada rol de su empresa.
+ </p>
+ </div>
+ <div>
+ <button
+ type="button"
+ (click)="openCreateModal()"
+ class="inline-flex items-center gap-2 px-4 py-2.5 bg-sky-800 hover:bg-sky-900 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors duration-150">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Nuevo Rol Personalizado
+ </button>
+ </div>
+ </div>
+
+ <!-- Content Grid -->
+ <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+ <!-- Left column: Role Selector -->
+ <div class="lg:col-span-4 space-y-4">
+ <div class="glass-card rounded-2xl p-4">
+ <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Roles de la Empresa</h2>
+
+ @if (isLoadingRoles()) {
+ <div class="flex justify-center items-center py-10">
+ <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-800"></div>
+ </div>
+ } @else {
+ <div class="space-y-2">
+ @for (role of roles(); track role.id) {
+ <div
+ (click)="selectRole(role)"
+ [class.border-sky-700]="selectedRole()?.id === role.id"
+ [class.bg-sky-50]="selectedRole()?.id === role.id"
+ [class.hover:bg-slate-50]="selectedRole()?.id !== role.id"
+ class="w-full text-left p-3.5 rounded-lg border border-slate-200 transition-all flex items-start justify-between gap-3 cursor-pointer group">
+ <div class="min-w-0 flex-1">
+ <div class="flex items-center gap-2 flex-wrap">
+ <span class="font-semibold text-sm text-slate-800">{{ role.name }}</span>
+ @if (role.isSystem) {
+ <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+ Base
+ </span>
+ } @else {
+ <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+ Personalizado
+ </span>
+ }
+ </div>
+ <p class="text-xs text-slate-500 mt-1 line-clamp-2">
+ {{ role.description || 'Sin descripción' }}
+ </p>
+ @if (role.userCount !== undefined) {
+ <p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
+ <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+ </svg>
+ {{ role.userCount }} {{ role.userCount === 1 ? 'usuario asignado' : 'usuarios asignados' }}
+ </p>
+ }
+ </div>
+ <div class="shrink-0 flex items-center gap-1 pt-0.5">
+ @if (!role.isSystem) {
+ <button
+ type="button"
+ (click)="deleteCustomRole(role, $event)"
+ title="Eliminar rol personalizado"
+ class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 transition-opacity">
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+ </svg>
+ </button>
+ }
+ <svg
+ [class.text-sky-800]="selectedRole()?.id === role.id"
+ [class.text-slate-300]="selectedRole()?.id !== role.id"
+ class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+ </svg>
+ </div>
+ </div>
+ }
+ </div>
+ }
+ </div>
+ </div>
+
+ <!-- Right column: Permissions Matrix -->
+ <div class="lg:col-span-8 space-y-4">
+ @if (selectedRole()) {
+ <div class="glass-card rounded-2xl overflow-hidden">
+ <!-- Role Details Header -->
+ <div class="p-5 glass-subcard flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+ <div>
+ <div class="flex items-center gap-2">
+ <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Configuración de:</span>
+ <span class="text-base font-bold text-sky-900">{{ selectedRole()?.name }}</span>
+ </div>
+ <p class="text-xs text-slate-500 mt-0.5">
+ {{ selectedRole()?.description || 'Asigne presets de acceso o personalize las acciones permitidas por módulo.' }}
+ </p>
+ </div>
+ <button
+ type="button"
+ [disabled]="isSaving()"
+ (click)="savePermissions()"
+ class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors duration-150 shrink-0">
+ @if (isSaving()) {
+ <div class="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div>
+ Guardando...
+ } @else {
+ <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ </svg>
+ Guardar Matriz
+ }
+ </button>
+ </div>
+
+ <!-- Role protection banner for Admin -->
+ @if (selectedRole()?.name === 'ROLE_ADMIN') {
+ <div class="bg-amber-50 border-b border-amber-200 p-3 text-xs text-amber-800 flex items-center gap-2">
+ <svg class="w-4 h-4 shrink-0 text-amber-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+ </svg>
+ <span>Los módulos críticos de <strong>Usuarios</strong> y <strong>Mi Organización</strong> están protegidos con Acceso Total para prevenir el autobloqueo de administradores.</span>
+ </div>
+ }
+
+ @if (isLoadingPermissions()) {
+ <div class="flex justify-center items-center py-20">
+ <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-800"></div>
+ </div>
+ } @else {
+ <div class="divide-y divide-slate-100">
+ @for (m of modules; track m.code) {
+ <div class="p-4 sm:p-5 hover:glass-subcard transition-colors">
+ <!-- Module Header & Preset Controls -->
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+ <div class="min-w-0 flex-1">
+ <div class="flex items-center gap-2">
+ <span class="font-bold text-sm text-slate-800">{{ m.label }}</span>
+ @if (isProtectedAdminModule(m.code)) {
+ <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800 border border-amber-200" title="Protegido contra cambios">
+ 🔒 Protegido
+ </span>
+ }
+ </div>
+ <p class="text-xs text-slate-400 mt-0.5">{{ m.description }}</p>
+ </div>
+
+ <!-- Preset Selector Tabs/Buttons -->
+ <div class="flex items-center gap-1.5 shrink-0 bg-slate-100 p-1 rounded-lg border border-slate-200/80">
+ <button
+ type="button"
+ [disabled]="isProtectedAdminModule(m.code)"
+ (click)="setPreset(m.code, 'HIDDEN')"
+ [class.bg-white]="presetsMap()[m.code] === 'HIDDEN'"
+ [class.text-slate-800]="presetsMap()[m.code] === 'HIDDEN'"
+ [class.shadow-xs]="presetsMap()[m.code] === 'HIDDEN'"
+ [class.font-semibold]="presetsMap()[m.code] === 'HIDDEN'"
+ [class.text-slate-500]="presetsMap()[m.code] !== 'HIDDEN'"
+ class="px-2.5 py-1 text-xs rounded-md transition-all disabled:opacity-40">
+ Sin Acceso
+ </button>
+
+ <button
+ type="button"
+ [disabled]="isProtectedAdminModule(m.code)"
+ (click)="setPreset(m.code, 'READ')"
+ [class.bg-sky-50]="presetsMap()[m.code] === 'READ'"
+ [class.text-sky-800]="presetsMap()[m.code] === 'READ'"
+ [class.shadow-xs]="presetsMap()[m.code] === 'READ'"
+ [class.font-semibold]="presetsMap()[m.code] === 'READ'"
+ [class.text-slate-500]="presetsMap()[m.code] !== 'READ'"
+ class="px-2.5 py-1 text-xs rounded-md transition-all disabled:opacity-40">
+ Lectura
+ </button>
+
+ <button
+ type="button"
+ (click)="setPreset(m.code, 'WRITE')"
+ [class.bg-emerald-50]="presetsMap()[m.code] === 'WRITE'"
+ [class.text-emerald-800]="presetsMap()[m.code] === 'WRITE'"
+ [class.shadow-xs]="presetsMap()[m.code] === 'WRITE'"
+ [class.font-semibold]="presetsMap()[m.code] === 'WRITE'"
+ [class.text-slate-500]="presetsMap()[m.code] !== 'WRITE'"
+ class="px-2.5 py-1 text-xs rounded-md transition-all">
+ Total
+ </button>
+
+ <button
+ type="button"
+ [disabled]="isProtectedAdminModule(m.code)"
+ (click)="setPreset(m.code, 'CUSTOM')"
+ [class.bg-purple-50]="presetsMap()[m.code] === 'CUSTOM'"
+ [class.text-purple-800]="presetsMap()[m.code] === 'CUSTOM'"
+ [class.shadow-xs]="presetsMap()[m.code] === 'CUSTOM'"
+ [class.font-semibold]="presetsMap()[m.code] === 'CUSTOM'"
+ [class.text-slate-500]="presetsMap()[m.code] !== 'CUSTOM'"
+ class="px-2.5 py-1 text-xs rounded-md transition-all disabled:opacity-40">
+ Personalizado
+ </button>
+ </div>
+ </div>
+
+ <!-- Granular Checkboxes when CUSTOM or open -->
+ @if (isCustomOpen(m.code)) {
+ <div class="mt-3.5 pt-3 border-t border-slate-100">
+ <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+ <span>Acciones individuales soportadas ({{ m.label }}):</span>
+ <span class="text-slate-400 font-normal">
+ {{ actionsMap()[m.code]?.length || 0 }} de {{ availableActions[m.code]?.length || 0 }} seleccionadas
+ </span>
+ </div>
+
+ <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+ @for (act of availableActions[m.code]; track act.code) {
+ <label
+ class="flex items-start gap-2 p-2 rounded-lg border text-xs cursor-pointer transition-all"
+ [class.border-purple-300]="isActionChecked(m.code, act.code)"
+ [class.bg-purple-50/40]="isActionChecked(m.code, act.code)"
+ [class.border-slate-200]="!isActionChecked(m.code, act.code)"
+ [class.opacity-60]="isProtectedAdminModule(m.code)">
+ <input
+ type="checkbox"
+ [checked]="isActionChecked(m.code, act.code)"
+ [disabled]="isProtectedAdminModule(m.code)"
+ (change)="toggleAction(m.code, act.code)"
+ class="w-4 h-4 mt-0.5 rounded text-purple-700 focus:ring-purple-500 border-slate-300 disabled:opacity-50" />
+ <div class="min-w-0">
+ <span class="font-medium text-slate-800 block">{{ act.label }}</span>
+ <span class="text-[10px] text-slate-400 block truncate" [title]="act.description">{{ act.description }}</span>
+ </div>
+ </label>
+ }
+ </div>
+ </div>
+ }
+ </div>
+ }
+ </div>
+ }
+ </div>
+ } @else {
+ <div class="glass-card rounded-2xl p-12 text-center">
+ <svg class="mx-auto h-12 w-12 text-slate-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+ </svg>
+ <p class="text-sm font-medium text-slate-600 mt-3">Seleccione un rol de la lista izquierda para editar su matriz de permisos y acciones granulares.</p>
+ </div>
+ }
+ </div>
+ </div>
+
+ <!-- Modal Crear Rol Personalizado -->
+ @if (showCreateModal()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4">
+ <div class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+ <div class="p-5 border-b border-slate-100 glass-subcard flex items-center justify-between">
+ <h3 class="text-base font-bold text-slate-800">Crear Rol Personalizado</h3>
+ <button
+ type="button"
+ (click)="closeCreateModal()"
+ class="text-slate-400 hover:text-slate-600 p-1 rounded-md">
+ <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <form (ngSubmit)="submitCreateRole()" class="p-5 space-y-4">
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+ Código del Rol *
+ </label>
+ <input
+ type="text"
+ placeholder="Ej: ROLE_OPERADOR_INVENTARIO"
+ [value]="newRoleName()"
+ (input)="newRoleName.set($any($event.target).value)"
+ class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-600"
+ required />
+ <p class="text-[11px] text-slate-400 mt-1">
+ Use mayúsculas con guiones bajos. Prefijo recomendado: ROLE_
+ </p>
+ </div>
+
+ <div>
+ <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+ Descripción
+ </label>
+ <textarea
+ rows="3"
+ placeholder="Descripción de responsabilidades y alcance funcional del rol..."
+ [value]="newRoleDescription()"
+ (input)="newRoleDescription.set($any($event.target).value)"
+ class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-600"></textarea>
+ </div>
+
+ <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+ <button
+ type="button"
+ (click)="closeCreateModal()"
+ class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+ Cancelar
+ </button>
+ <button
+ type="submit"
+ [disabled]="isCreatingRole()"
+ class="px-4 py-2 bg-sky-800 hover:bg-sky-900 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-1.5">
+ @if (isCreatingRole()) {
+ <div class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+ Creando...
+ } @else {
+ Guardar Rol
+ }
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ }
+ </div>
+</div>

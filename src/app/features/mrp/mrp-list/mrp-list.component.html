@@ -1,0 +1,899 @@
+<div class="space-y-6 page-enter">
+ <!-- Cabecera de Página -->
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+ <div>
+ <h1 class="text-xl font-semibold text-slate-800">Motor de Planificación MRP</h1>
+ <p class="text-sm text-slate-500 mt-0.5">Explosión de listas de materiales, cálculo de compras sugeridas y control de lead times</p>
+ </div>
+ 
+ <!-- Selector de Pestañas -->
+ <div class="inline-flex p-1 bg-slate-100 rounded-lg border border-slate-200 text-xs font-medium">
+ <button
+ type="button"
+ (click)="setTab('PLANNER')"
+ [class.glass-segment-active]="activeTab() === 'PLANNER'"
+ [class.text-sky-900]="activeTab() === 'PLANNER'"
+ [class.shadow-sm]="activeTab() === 'PLANNER'"
+ [class.text-slate-600]="activeTab() !== 'PLANNER'"
+ class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-all">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0H3m12 5.25h.008v.008H15V10.5zm-3 0h.008v.008H12V10.5zm-3 0h.008v.008H9V10.5z" />
+ </svg>
+ Consola de Planificación
+ </button>
+ <button
+ type="button"
+ (click)="setTab('HISTORY')"
+ [class.glass-segment-active]="activeTab() === 'HISTORY'"
+ [class.text-sky-900]="activeTab() === 'HISTORY'"
+ [class.shadow-sm]="activeTab() === 'HISTORY'"
+ [class.text-slate-600]="activeTab() !== 'HISTORY'"
+ class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-all">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ Historial de Corridas
+ </button>
+ </div>
+ </div>
+
+ <!-- PESTAÑA 1: CONSOLA DE PLANIFICACIÓN -->
+ @if (activeTab() === 'PLANNER') {
+ <div class="space-y-6 page-enter">
+ <!-- PANEL SUPERIOR: PARÁMETROS DE PLANIFICACIÓN -->
+ <div class="glass-card rounded-2xl overflow-hidden p-6">
+ <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+ <div>
+ <h2 class="text-base font-semibold text-slate-800">Parámetros de Simulación y Corrida</h2>
+ <p class="text-xs text-slate-500">Selecciona el producto terminado con receta activa y define la meta de producción</p>
+ </div>
+ </div>
+
+ @if (simulationError()) {
+ <div class="mb-5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+ <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ <span>{{ simulationError() }}</span>
+ </div>
+ }
+
+ @if (runError()) {
+ <div class="mb-5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+ <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ <span>{{ runError() }}</span>
+ </div>
+ }
+
+ <form [formGroup]="plannerForm" (ngSubmit)="simulateRequirements()" class="space-y-4">
+ <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+ <!-- Selector de Producto Terminado con BOM Activo -->
+ <div class="md:col-span-2">
+ <label for="mrp-finished-item" class="block text-xs font-semibold text-slate-700 mb-1">
+ Producto Terminado a Planificar *
+ </label>
+ @if (loadingBoms()) {
+ <div class="text-xs text-slate-400 py-2">Cargando recetas disponibles...</div>
+ } @else if (activeBoms().length === 0) {
+ <div class="text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
+ No hay recetas (BOM) activas registradas. Primero crea una ficha técnica en el módulo BOM.
+ </div>
+ } @else {
+ <select
+ id="mrp-finished-item"
+ formControlName="finishedItemId"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg glass-input text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+ <option [ngValue]="null" disabled>-- Selecciona un Producto Terminado --</option>
+ @for (bom of activeBoms(); track bom.id) {
+ <option [value]="bom.finishedItem?.id || bom.finishedItemId">
+ [{{ bom.code }}] {{ bom.finishedItem?.name || bom.finishedItemName }} (v{{ bom.version }})
+ </option>
+ }
+ </select>
+ }
+ @if (plannerForm.get('finishedItemId')?.invalid && plannerForm.get('finishedItemId')?.touched) {
+ <p class="text-xs text-red-600 mt-1">El producto terminado es obligatorio.</p>
+ }
+ </div>
+
+ <!-- Cantidad Planificada -->
+ <div>
+ <label for="mrp-planned-qty" class="block text-xs font-semibold text-slate-700 mb-1">
+ Cantidad Planeada a Producir *
+ </label>
+ <input
+ id="mrp-planned-qty"
+ type="number"
+ step="0.0001"
+ min="0.0001"
+ formControlName="plannedQuantity"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (plannerForm.get('plannedQuantity')?.invalid && plannerForm.get('plannedQuantity')?.touched) {
+ <p class="text-xs text-red-600 mt-1">La cantidad debe ser mayor a 0.</p>
+ }
+ </div>
+
+ <!-- Fecha Requerida de Entrega -->
+ <div>
+ <label for="mrp-target-date" class="block text-xs font-semibold text-slate-700 mb-1">
+ Fecha Requerida de Entrega *
+ </label>
+ <input
+ id="mrp-target-date"
+ type="date"
+ [min]="todayStr"
+ formControlName="targetDate"
+ class="w-full text-sm px-3 py-2 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+ @if (plannerForm.get('targetDate')?.invalid && plannerForm.get('targetDate')?.touched) {
+ <p class="text-xs text-red-600 mt-1">La fecha meta es obligatoria.</p>
+ }
+ </div>
+ </div>
+
+ <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 mt-3">
+ @if (availableMpsPlans().length > 0 && auth.canWrite('MRP')) {
+ <div class="flex flex-wrap items-center gap-2">
+ <select
+ [ngModel]="selectedMpsId()"
+ [ngModelOptions]="{standalone: true}"
+ (ngModelChange)="selectedMpsId.set($event ? +$event : null)"
+ class="text-xs px-3 py-2 border rounded-lg glass-input text-slate-700">
+ @for (plan of availableMpsPlans(); track plan.id) {
+ <option [value]="plan.id">[{{ plan.code }}] {{ plan.name }} ({{ plan.details?.length || 0 }} líneas)</option>
+ }
+ </select>
+ <button
+ type="button"
+ (click)="executeFromSelectedMps()"
+ [disabled]="isExecutingFromMps() || !selectedMpsId()"
+ class="inline-flex items-center gap-1.5 bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors shadow-xs disabled:opacity-50">
+ {{ isExecutingFromMps() ? 'Ejecutando desde MPS...' : 'Ejecutar MRP desde MPS' }}
+ </button>
+ </div>
+ } @else {
+ <div></div>
+ }
+
+ <div class="flex flex-wrap items-center gap-3">
+ <button
+ id="simulate-mrp-btn"
+ type="submit"
+ [disabled]="isSimulating() || activeBoms().length === 0"
+ class="inline-flex items-center gap-2 lg-btn-primary text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+ @if (isSimulating()) {
+ <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Calculando Requerimientos...
+ } @else {
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+ </svg>
+ Simular Requerimientos
+ }
+ </button>
+
+ @if (simulationResult() && auth.canWrite('MRP')) {
+ <button
+ id="execute-run-btn"
+ type="button"
+ (click)="executeOfficialRun()"
+ [disabled]="isExecutingRun()"
+ class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+ @if (isExecutingRun()) {
+ <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Guardando Corrida...
+ } @else {
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ Guardar y Ejecutar Corrida Oficial
+ }
+ </button>
+ }
+ </div>
+ </div>
+ </form>
+ </div>
+
+ <!-- PANEL DE RESULTADOS DE EXPLOSIÓN DE MATERIALES -->
+ @if (simulationResult()) {
+ <div class="space-y-4">
+ <!-- Tarjeta de Resumen -->
+ <div class="glass-card rounded-2xl p-5">
+ <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+ <div class="space-y-1">
+ <div class="flex items-center gap-2">
+ <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 font-mono">
+ {{ simulationResult()?.bomCode }} (v{{ simulationResult()?.bomVersion }})
+ </span>
+ <span class="text-xs text-slate-400">|</span>
+ <span class="text-xs text-slate-500">Fecha Meta: <strong>{{ simulationResult()?.targetDate }}</strong></span>
+ </div>
+ <h3 class="text-lg font-bold text-slate-800">
+ {{ simulationResult()?.finishedItem?.name || simulationResult()?.finishedItemName }}
+ </h3>
+ <p class="text-xs text-slate-500">
+ Objetivo de Producción: <span class="font-semibold text-slate-700">{{ simulationResult()?.plannedQuantity | number:'1.2-4' }} unidades</span>
+ </p>
+ </div>
+
+ <!-- Indicadores y Badges -->
+ <div class="flex flex-wrap items-center gap-3">
+ <!-- Costo Total Estimado -->
+ <div class="px-4 py-2 glass-subcard rounded-lg text-right">
+ <span class="text-[11px] text-slate-500 uppercase tracking-wider block">Costo Estimado de Compras</span>
+ <span class="text-base font-bold font-mono text-slate-800">
+ ${{ simulationResult()?.totalEstimatedCost | number:'1.2-2' }}
+ </span>
+ </div>
+
+ <!-- Estado de Faltantes -->
+ <div>
+ @if (simulationResult()?.hasShortages) {
+ <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300">
+ <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+ </svg>
+ Faltantes Detectados - Compras Requeridas
+ </span>
+ } @else {
+ <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300">
+ <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ Stock Suficiente en Almacén
+ </span>
+ }
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Tabla Detallada de Explosión de Materiales -->
+ <div class="glass-card rounded-2xl overflow-hidden">
+ <div class="px-5 py-3 glass-subcard flex items-center justify-between flex-wrap gap-2">
+ <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+ Desglose de Requerimientos y Disponibilidad de Stock
+ </h4>
+ <div class="flex items-center gap-3">
+ <button
+ type="button"
+ (click)="exportSuggestedPurchasesToCsv(simulationResult()?.explosion)"
+ class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-sky-800 text-xs font-medium transition-colors shadow-xs">
+ <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+ </svg>
+ Exportar Compras (CSV)
+ </button>
+ <span class="text-xs text-slate-500 font-medium">
+ {{ simulationResult()?.explosion?.length || 0 }} {{ (simulationResult()?.explosion?.length === 1) ? 'insumo evaluado' : 'insumos evaluados' }}
+ </span>
+ </div>
+ </div>
+
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-xs">
+ <thead>
+ <tr class="bg-slate-100/70 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
+ <th class="px-3 py-2.5 text-left">Código Insumo</th>
+ <th class="px-3 py-2.5 text-left">Descripción Componente</th>
+ <th class="px-3 py-2.5 text-center">UOM</th>
+ <th class="px-3 py-2.5 text-right font-bold text-slate-700">Requerimiento Bruto (RB)</th>
+ <th class="px-3 py-2.5 text-right">Stock Físico</th>
+ <th class="px-3 py-2.5 text-right">Stock Comprometido</th>
+ <th class="px-3 py-2.5 text-right font-medium text-slate-800">Stock Disponible</th>
+ <th class="px-3 py-2.5 text-right">Stock Seguridad</th>
+ <th class="px-3 py-2.5 text-right font-bold text-sky-900 bg-sky-50/50">Requerimiento Neto (RN)</th>
+ <th class="px-3 py-2.5 text-center">Lead Time</th>
+ <th class="px-3 py-2.5 text-center">Fecha Límite Pedido</th>
+ <th class="px-3 py-2.5 text-left">Proveedor Sugerido</th>
+ <th class="px-3 py-2.5 text-right">Costo Estimado</th>
+ <th class="px-3 py-2.5 text-center">Estado / Urgencia</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-200/40">
+ @for (item of simulationResult()?.explosion; track item.componentId) {
+ <tr class="hover: transition-colors" [class.bg-red-50/30]="item.isUrgent">
+ <!-- Código Componente -->
+ <td class="px-3 py-2.5 font-mono text-sky-800 font-semibold">
+ {{ item.componentCode }}
+ </td>
+
+ <!-- Descripción -->
+ <td class="px-3 py-2.5 font-medium text-slate-800">
+ {{ item.componentName }}
+ </td>
+
+ <!-- UOM -->
+ <td class="px-3 py-2.5 text-center text-slate-600 font-mono">
+ {{ item.uom }}
+ </td>
+
+ <!-- Requerimiento Bruto (RB) -->
+ <td class="px-3 py-2.5 text-right font-semibold text-slate-800">
+ {{ item.grossRequirement | number:'1.2-4' }}
+ </td>
+
+ <!-- Stock Físico -->
+ <td class="px-3 py-2.5 text-right text-slate-600">
+ {{ item.currentPhysicalStock | number:'1.2-4' }}
+ </td>
+
+ <!-- Stock Comprometido -->
+ <td class="px-3 py-2.5 text-right text-slate-500">
+ {{ item.currentAllocatedStock | number:'1.2-4' }}
+ </td>
+
+ <!-- Stock Disponible -->
+ <td class="px-3 py-2.5 text-right font-medium text-slate-700">
+ {{ item.currentAvailableStock | number:'1.2-4' }}
+ </td>
+
+ <!-- Stock Seguridad -->
+ <td class="px-3 py-2.5 text-right text-slate-500">
+ {{ item.safetyStock | number:'1.2-4' }}
+ </td>
+
+ <!-- Requerimiento Neto (RN) / Cantidad a Comprar -->
+ <td class="px-3 py-2.5 text-right font-bold text-sky-900 bg-sky-50/40">
+ {{ item.netRequirement | number:'1.2-4' }}
+ </td>
+
+ <!-- Días de Entrega (Lead Time) -->
+ <td class="px-3 py-2.5 text-center text-slate-600">
+ {{ item.leadTimeDays }} d
+ </td>
+
+ <!-- Fecha Límite de Pedido -->
+ <td class="px-3 py-2.5 text-center font-mono text-slate-700">
+ {{ item.suggestedOrderDate }}
+ </td>
+
+ <!-- Proveedor Sugerido -->
+ <td class="px-3 py-2.5 text-slate-700">
+ @if (item.supplier) {
+ <span class="font-medium">{{ item.supplier.name }}</span>
+ } @else {
+ <span class="text-slate-400 italic">Sin Asignar</span>
+ }
+ </td>
+
+ <!-- Costo Estimado -->
+ <td class="px-3 py-2.5 text-right font-mono text-slate-800">
+ ${{ item.totalCost | number:'1.2-2' }}
+ </td>
+
+ <!-- Estado / Urgencia -->
+ <td class="px-3 py-2.5 text-center">
+ @if (item.isUrgent) {
+ <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-red-100 text-red-800 border border-red-200 shadow-sm animate-pulse">
+ <svg class="w-3.5 h-3.5 text-red-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ PEDIDO URGENTE
+ </span>
+ } @else if (item.netRequirement > 0) {
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-sky-800 border border-sky-200">
+ A TIEMPO
+ </span>
+ } @else {
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+ CUBIERTO
+ </span>
+ }
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ </div>
+ </div>
+ }
+ </div>
+ }
+
+ <!-- PESTAÑA 2: HISTORIAL DE CORRIDAS MRP -->
+ @if (activeTab() === 'HISTORY') {
+ <div class="glass-card rounded-2xl overflow-hidden">
+ @if (loadingHistory()) {
+ <div class="flex flex-col items-center justify-center py-20 text-slate-400 text-sm">
+ <svg class="animate-spin w-7 h-7 mb-2 text-sky-800" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Cargando historial de corridas MRP...
+ </div>
+ } @else if (historyError()) {
+ <div class="p-8 text-center">
+ <p class="text-sm font-medium text-slate-800">{{ historyError() }}</p>
+ <button (click)="loadHistory()" class="mt-3 text-xs text-sky-800 hover:text-sky-700 font-semibold underline">Reintentar</button>
+ </div>
+ } @else if (!historyPage()?.content?.length) {
+ <div class="py-16 text-center text-slate-400 text-sm">
+ <svg class="mx-auto w-12 h-12 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ No se han guardado corridas oficiales MRP todavía.
+ </div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-sm">
+ <thead>
+ <tr class=" border-b text-xs font-semibold text-slate-600 uppercase tracking-wider">
+ <th class="px-5 py-3 text-left">Código de Corrida</th>
+ <th class="px-5 py-3 text-left">Producto Terminado</th>
+ <th class="px-5 py-3 text-right">Cant. Planificada</th>
+ <th class="px-5 py-3 text-center">Fecha Requerida</th>
+ <th class="px-5 py-3 text-center">Faltantes</th>
+ <th class="px-5 py-3 text-right">Costo Compras</th>
+ <th class="px-5 py-3 text-center">Estado</th>
+ <th class="px-5 py-3 text-right">Ejecutado</th>
+ <th class="px-5 py-3 text-center">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (run of historyPage()!.content; track run.id) {
+ <tr class="hover: transition-colors">
+ <td class="px-5 py-3.5 font-mono text-sky-800 font-bold text-xs">
+ {{ run.runCode }}
+ </td>
+ <td class="px-5 py-3.5 text-slate-800 font-medium">
+ {{ run.finishedItem?.name || run.finishedItemName }}
+ <span class="block text-xs text-slate-400 font-mono">{{ run.finishedItem?.code || run.finishedItemCode }}</span>
+ </td>
+ <td class="px-5 py-3.5 text-right font-semibold text-slate-800">
+ {{ run.plannedQuantity | number:'1.2-4' }}
+ </td>
+ <td class="px-5 py-3.5 text-center font-mono text-slate-700 text-xs">
+ {{ run.targetDate }}
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ @if (run.totalShortageItems > 0) {
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+ {{ run.totalShortageItems }} {{ run.totalShortageItems === 1 ? 'insumo' : 'insumos' }}
+ </span>
+ } @else {
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+ Sin faltantes
+ </span>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-right font-mono font-medium text-slate-800">
+ ${{ run.totalPurchaseEstimatedCost | number:'1.2-2' }}
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+ [class]="statusColors[run.status]">
+ {{ statusLabels[run.status] }}
+ </span>
+ </td>
+ <td class="px-5 py-3.5 text-right text-xs text-slate-500">
+ <div>{{ run.createdAt | date:'shortDate' }}</div>
+ <div class="text-[11px] text-slate-400">por {{ run.executedByUsername }}</div>
+ </td>
+ <td class="px-5 py-3.5 text-center">
+ <div class="inline-flex items-center gap-1.5">
+ <button
+ type="button"
+ (click)="openRunDetail(run)"
+ class="inline-flex items-center gap-1 text-xs font-medium text-sky-800 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-2.5 py-1.5 rounded-md border border-sky-200 transition-colors">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ Ver Detalle
+ </button>
+
+ @if (auth.canWrite('MRP') && (run.status === 'CALCULATED' || run.status === 'PURCHASES_PROPOSED')) {
+ <button
+ type="button"
+ (click)="confirmRun(run.id)"
+ [disabled]="isUpdatingStatus()"
+ title="Confirmar corrida y reservar stock en almacén"
+ class="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-md border border-emerald-200 transition-colors disabled:opacity-50">
+ <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ </svg>
+ Confirmar
+ </button>
+ <button
+ type="button"
+ (click)="cancelRun(run.id)"
+ [disabled]="isUpdatingStatus()"
+ title="Cancelar corrida"
+ class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-red-700 bg-slate-50 hover:bg-red-50 px-2 py-1.5 rounded-md border border-slate-200 hover:border-red-200 transition-colors disabled:opacity-50">
+ <svg class="w-3.5 h-3.5 text-slate-500 hover:text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ Cancelar
+ </button>
+ } @else if (auth.canWrite('MRP') && run.status === 'CONFIRMED') {
+ <button
+ type="button"
+ (click)="cancelRun(run.id)"
+ [disabled]="isUpdatingStatus()"
+ title="Cancelar corrida y liberar reservas"
+ class="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:text-red-800 bg-red-50 hover:bg-red-100 px-2.5 py-1.5 rounded-md border border-red-200 transition-colors disabled:opacity-50">
+ <svg class="w-3.5 h-3.5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ Cancelar
+ </button>
+ }
+ </div>
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+
+ <!-- Paginación Historial -->
+ @if (historyPage()!.totalPages > 1) {
+ <div class="px-5 py-3.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 glass-subcard">
+ <div>
+ Página {{ (historyPage()!.pageNumber ?? historyPage()!.number ?? 0) + 1 }} de {{ historyPage()!.totalPages }} ({{ historyPage()!.totalElements }} corridas registradas)
+ </div>
+ <div class="flex items-center gap-2">
+ <button
+ [disabled]="historyPage()!.first"
+ (click)="loadHistory((historyPage()!.pageNumber ?? historyPage()!.number ?? 0) - 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Anterior
+ </button>
+ <button
+ [disabled]="historyPage()!.last"
+ (click)="loadHistory((historyPage()!.pageNumber ?? historyPage()!.number ?? 0) + 1)"
+ class="px-2.5 py-1 lg-btn-secondary rounded disabled:opacity-50 disabled:cursor-not-allowed text-slate-700">
+ Siguiente
+ </button>
+ </div>
+ </div>
+ }
+ }
+ </div>
+ }
+
+ <!-- MODAL DE ÉXITO TRAS PERSISTIR CORRIDA OFICIAL -->
+ @if (runSuccess()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 "
+ (click)="dismissSuccessModal()">
+ <div
+ class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-lg p-6 transform transition-all text-center space-y-4"
+ (click)="$event.stopPropagation()">
+
+ <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 mx-auto">
+ <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ </div>
+
+ <div>
+ <h2 class="text-lg font-bold text-slate-800">¡Corrida MRP Guardada con Éxito!</h2>
+ <p class="text-xs text-slate-500 mt-1">Se ha generado y registrado la orden de planificación oficial</p>
+ </div>
+
+ <div class="p-4 glass-subcard rounded-lg text-left space-y-2">
+ <div class="flex justify-between items-center text-xs">
+ <span class="text-slate-500">Código de Corrida:</span>
+ <span class="font-mono font-bold text-sky-800 text-sm">{{ runSuccess()?.runCode }}</span>
+ </div>
+ <div class="flex justify-between items-center text-xs">
+ <span class="text-slate-500">Producto:</span>
+ <span class="font-medium text-slate-800">{{ runSuccess()?.finishedItem?.name || runSuccess()?.finishedItemName }}</span>
+ </div>
+ <div class="flex justify-between items-center text-xs">
+ <span class="text-slate-500">Cantidad:</span>
+ <span class="font-semibold text-slate-800">{{ runSuccess()?.plannedQuantity | number:'1.2-4' }}</span>
+ </div>
+ <div class="flex justify-between items-center text-xs">
+ <span class="text-slate-500">Fecha Requerida:</span>
+ <span class="font-mono text-slate-800">{{ runSuccess()?.targetDate }}</span>
+ </div>
+ <div class="flex justify-between items-center text-xs">
+ <span class="text-slate-500">Insumos con Faltante:</span>
+ <span class="font-semibold text-amber-700">{{ runSuccess()?.totalShortageItems }}</span>
+ </div>
+ <div class="flex justify-between items-center text-xs">
+ <span class="text-slate-500">Costo Total Compras:</span>
+ <span class="font-mono font-bold text-slate-800">${{ runSuccess()?.totalPurchaseEstimatedCost | number:'1.2-2' }}</span>
+ </div>
+ </div>
+
+ <div class="pt-2 flex justify-center gap-3">
+ <button
+ type="button"
+ (click)="dismissSuccessModal()"
+ class="lg-btn-primary text-white text-xs font-semibold px-6 py-2.5 rounded-lg transition-colors shadow-sm">
+ Ir al Historial de Corridas
+ </button>
+ </div>
+ </div>
+ </div>
+ }
+
+ <!-- MODAL DE DETALLE DE CORRIDA HISTÓRICA -->
+ @if (isDetailModalOpen()) {
+ <div
+ class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 "
+ (click)="closeDetailModal()">
+ <div
+ class="glass-modal modal-enter rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden transform transition-all"
+ (click)="$event.stopPropagation()">
+
+ <!-- Header -->
+ <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3 glass-subcard">
+ <div>
+ <div class="flex items-center gap-2">
+ <span class="font-mono font-bold text-sky-800 text-sm">{{ selectedRunDetail()?.runCode }}</span>
+ <span class="text-xs px-2.5 py-0.5 rounded-full font-medium" [class]="statusColors[selectedRunDetail()!.status]">
+ {{ statusLabels[selectedRunDetail()!.status] }}
+ </span>
+ </div>
+ <h2 class="text-base font-semibold text-slate-800 mt-0.5">
+ {{ selectedRunDetail()?.finishedItem?.name || selectedRunDetail()?.finishedItemName }}
+ </h2>
+ </div>
+
+ <div class="flex flex-wrap items-center gap-2">
+ @if (auth.canWrite('MRP') && (selectedRunDetail()?.status === 'CALCULATED' || selectedRunDetail()?.status === 'PURCHASES_PROPOSED')) {
+ <button
+ type="button"
+ (click)="confirmRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors shadow-sm disabled:opacity-50">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ </svg>
+ Confirmar Corrida (Reservar Insumos)
+ </button>
+ <button
+ type="button"
+ (click)="cancelRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ Cancelar Corrida
+ </button>
+ } @else if (auth.canWrite('MRP') && selectedRunDetail()?.status === 'CONFIRMED') {
+ <button
+ type="button"
+ (click)="cancelRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ Cancelar Corrida (Liberar Reservas)
+ </button>
+ }
+
+ <button
+ type="button"
+ (click)="exportRunReport(selectedRunDetail()?.runId, 'pdf')"
+ class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors shadow-xs">
+ PDF
+ </button>
+ <button
+ type="button"
+ (click)="exportRunReport(selectedRunDetail()?.runId, 'xlsx')"
+ class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-medium transition-colors shadow-xs">
+ Excel
+ </button>
+
+ <button
+ type="button"
+ (click)="exportSuggestedPurchasesToCsv(selectedRunDetail()?.items)"
+ class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-sky-800 text-xs font-medium transition-colors shadow-xs">
+ <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+ </svg>
+ Exportar Compras (CSV)
+ </button>
+
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors ml-2">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+ </div>
+
+ @if (actionError()) {
+ <div class="mx-6 mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+ <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+ </svg>
+ <span>{{ actionError() }}</span>
+ </div>
+ }
+
+ <!-- Contenido Modal -->
+ <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+ @if (loadingRunDetail()) {
+ <div class="flex items-center justify-center py-12 text-slate-400 text-sm">
+ <svg class="animate-spin w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24">
+ <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+ <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+ </svg>
+ Cargando detalle de la corrida...
+ </div>
+ } @else {
+ <!-- Resumen superior -->
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 glass-subcard rounded-lg text-xs">
+ <div>
+ <span class="text-slate-400 block">Cantidad Planificada</span>
+ <span class="font-bold text-slate-800">{{ selectedRunDetail()?.plannedQuantity | number:'1.2-4' }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Fecha Requerida</span>
+ <span class="font-mono text-slate-800">{{ selectedRunDetail()?.targetDate }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Faltantes Totales</span>
+ <span class="font-semibold text-amber-700">{{ selectedRunDetail()?.totalShortageItems }} {{ selectedRunDetail()?.totalShortageItems === 1 ? 'insumo' : 'insumos' }}</span>
+ </div>
+ <div>
+ <span class="text-slate-400 block">Costo Compras Estimado</span>
+ <span class="font-mono font-bold text-slate-800">${{ selectedRunDetail()?.totalPurchaseEstimatedCost | number:'1.2-2' }}</span>
+ </div>
+ </div>
+
+ <!-- Toolbar de explosión de la corrida -->
+ <div class="flex items-center justify-between pt-1">
+ <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Desglose de Insumos y Compras</span>
+ <button
+ type="button"
+ (click)="exportSuggestedPurchasesToCsv(selectedRunDetail()?.items)"
+ class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 hover:text-sky-800 text-xs font-medium transition-colors shadow-xs">
+ <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+ </svg>
+ Exportar Compras (CSV)
+ </button>
+ </div>
+
+ <!-- Tabla de explosión de la corrida -->
+ <div class="border border-slate-200 rounded-lg overflow-hidden">
+ <table class="glass-table w-full text-xs">
+ <thead>
+ <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+ <th class="px-3 py-2 text-left">Código Insumo</th>
+ <th class="px-3 py-2 text-left">Descripción Componente</th>
+ <th class="px-3 py-2 text-center">UOM</th>
+ <th class="px-3 py-2 text-right">Req. Bruto</th>
+ <th class="px-3 py-2 text-right">Disponible</th>
+ <th class="px-3 py-2 text-right font-bold text-sky-900 bg-sky-50">Req. Neto (Comprar)</th>
+ <th class="px-3 py-2 text-center">Lead Time</th>
+ <th class="px-3 py-2 text-center">Fecha Pedido</th>
+ <th class="px-3 py-2 text-left">Proveedor</th>
+ <th class="px-3 py-2 text-right">Costo Total</th>
+ <th class="px-3 py-2 text-center">Urgencia</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-200/40">
+ @for (it of selectedRunDetail()?.items; track it.componentId) {
+ <tr class="hover:" [class.bg-red-50/20]="it.isUrgent">
+ <td class="px-3 py-2 font-mono text-sky-800 font-medium">{{ it.componentCode }}</td>
+ <td class="px-3 py-2 font-medium text-slate-800">{{ it.componentName }}</td>
+ <td class="px-3 py-2 text-center font-mono text-slate-600">{{ it.uom }}</td>
+ <td class="px-3 py-2 text-right text-slate-700">{{ it.grossRequirement | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right text-slate-700">{{ it.currentAvailableStock | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-right font-bold text-sky-900 bg-sky-50/40">{{ it.netRequirement | number:'1.2-4' }}</td>
+ <td class="px-3 py-2 text-center text-slate-600">{{ it.leadTimeDays }} d</td>
+ <td class="px-3 py-2 text-center font-mono text-slate-700">{{ it.suggestedOrderDate }}</td>
+ <td class="px-3 py-2 text-slate-700">{{ it.supplier?.name || 'Sin Asignar' }}</td>
+ <td class="px-3 py-2 text-right font-mono text-slate-800">${{ it.totalCost | number:'1.2-2' }}</td>
+ <td class="px-3 py-2 text-center">
+ @if (it.isUrgent) {
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800 border border-red-200">
+ PEDIDO URGENTE
+ </span>
+ } @else if (it.netRequirement > 0) {
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-sky-50 text-sky-800 border border-sky-200">
+ A TIEMPO
+ </span>
+ } @else {
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+ CUBIERTO
+ </span>
+ }
+ </td>
+ </tr>
+ } @empty {
+ <tr>
+ <td colspan="11" class="p-4 text-center text-slate-400">Sin líneas de insumo registradas</td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ }
+ </div>
+
+ <!-- Footer -->
+ <div class="px-6 py-3 border-t border-slate-200 glass-subcard flex flex-wrap items-center justify-between gap-2">
+ <div class="flex flex-wrap items-center gap-2">
+ @if (actionSuccess()) {
+ <span class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+ {{ actionSuccess() }}
+ </span>
+ }
+ @if (selectedRunDetail()?.status === 'CALCULATED' || selectedRunDetail()?.status === 'PURCHASES_PROPOSED') {
+ <button
+ type="button"
+ (click)="confirmRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+ </svg>
+ Confirmar Corrida
+ </button>
+ <button
+ type="button"
+ (click)="cancelRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ Cancelar Corrida
+ </button>
+ } @else if (selectedRunDetail()?.status === 'CONFIRMED') {
+ <button
+ type="button"
+ (click)="cancelRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ Cancelar Corrida (Liberar Reservas)
+ </button>
+ }
+ @if (selectedRunDetail()?.status !== 'CANCELLED' && auth.canWrite('PURCHASE_ORDERS')) {
+ <button
+ type="button"
+ (click)="generatePurchaseOrdersFromRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors disabled:opacity-50">
+ Generar OC
+ </button>
+ }
+ @if (selectedRunDetail()?.status !== 'CANCELLED' && auth.canWrite('WORK_ORDERS')) {
+ <button
+ type="button"
+ (click)="generateWorkOrdersFromRun(selectedRunDetail()!.runId)"
+ [disabled]="isUpdatingStatus()"
+ class="inline-flex items-center gap-1.5 bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors disabled:opacity-50">
+ Generar OF
+ </button>
+ }
+ </div>
+
+ <button
+ type="button"
+ (click)="closeDetailModal()"
+ class="px-4 py-2 lg-btn-secondary rounded-lg text-xs font-medium text-slate-700 transition-colors">
+ Cerrar
+ </button>
+ </div>
+ </div>
+ </div>
+ }
+</div>

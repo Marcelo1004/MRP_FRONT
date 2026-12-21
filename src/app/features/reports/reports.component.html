@@ -1,0 +1,558 @@
+<div class="space-y-6 page-enter">
+  <!-- Header -->
+  <div class="glass-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300 uppercase tracking-wider">
+        Centro de Reportes
+      </span>
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-2">
+        Reportes Ejecutivos y Dinámicos
+      </h1>
+      <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+        Selecciona columnas visibles, volumen de registros y exporta informes ejecutivos en PDF y Excel (.xlsx) con totales reales y auditoría.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        (click)="toggleVoicePanel()"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border shadow-sm"
+        [class.bg-rose-600]="voiceListening()"
+        [class.text-white]="voiceListening() || voicePanelOpen()"
+        [class.border-rose-600]="voiceListening()"
+        [class.animate-pulse]="voiceListening()"
+        [class.bg-sky-700]="voicePanelOpen() && !voiceListening()"
+        [class.border-sky-700]="voicePanelOpen() && !voiceListening()"
+        [class.bg-white]="!voicePanelOpen() && !voiceListening()"
+        [class.dark:bg-slate-800]="!voicePanelOpen() && !voiceListening()"
+        [class.text-slate-900]="!voicePanelOpen() && !voiceListening()"
+        [class.dark:text-white]="!voicePanelOpen() && !voiceListening()"
+        [class.border-slate-300]="!voicePanelOpen() && !voiceListening()"
+        [class.dark:border-slate-600]="!voicePanelOpen() && !voiceListening()">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+        </svg>
+        <span>{{ voiceListening() ? 'Escuchando...' : 'Reporte por Voz' }}</span>
+      </button>
+
+      <div class="glass-segmented">
+        <button
+          type="button"
+          (click)="switchTab('STATIC')"
+          [class.glass-segment-active]="activeTab() === 'STATIC'"
+          class="glass-segment px-4 py-2 text-xs font-semibold">
+          Reportes Estáticos
+        </button>
+        <button
+          type="button"
+          (click)="switchTab('DYNAMIC')"
+          [class.glass-segment-active]="activeTab() === 'DYNAMIC'"
+          class="glass-segment px-4 py-2 text-xs font-semibold">
+          Reportes Dinámicos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel Reporte por Voz -->
+  @if (voicePanelOpen()) {
+    <div class="glass-card p-5 space-y-4 border border-sky-200/80 dark:border-sky-800/70">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300">
+              Asistente por Voz
+            </span>
+            @if (voiceListening()) {
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                Capturando audio en español...
+              </span>
+            }
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+            Dicta o escribe qué reporte deseas ver o exportar en PDF/Excel (ej. periodo, tipo de informe y límite de filas).
+          </p>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            [checked]="voiceReadAloud()"
+            (change)="toggleReadAloud()"
+            class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+          Leer resumen en voz alta
+        </label>
+      </div>
+
+      @if (!voiceSupported()) {
+        <div class="px-3.5 py-2.5 rounded-xl text-xs bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
+          El micrófono en vivo funciona en <strong>Chrome</strong> o <strong>Edge</strong>. Puedes usar el campo de comando dictado/escrito o los ejemplos rápidos aquí abajo.
+        </div>
+      }
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <button
+          type="button"
+          (click)="toggleVoiceListening()"
+          [disabled]="voiceProcessing()"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border"
+          [class.bg-rose-600]="voiceListening()"
+          [class.border-rose-600]="voiceListening()"
+          [class.text-white]="voiceListening() || voiceSupported()"
+          [class.bg-sky-600]="voiceSupported() && !voiceListening()"
+          [class.border-sky-600]="voiceSupported() && !voiceListening()"
+          [class.bg-slate-200]="!voiceSupported()"
+          [class.dark:bg-slate-700]="!voiceSupported()"
+          [class.border-slate-300]="!voiceSupported()"
+          [class.dark:border-slate-600]="!voiceSupported()"
+          [class.text-slate-700]="!voiceSupported()"
+          [class.dark:text-slate-200]="!voiceSupported()">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span>{{ voiceListening() ? 'Detener' : 'Hablar ahora' }}</span>
+        </button>
+
+        <input
+          type="text"
+          [ngModel]="voiceTranscript()"
+          (ngModelChange)="voiceTranscript.set($event)"
+          (keydown.enter)="onVoiceInputEnter($event)"
+          placeholder="Ej: Exportar ventas de los últimos 30 días en Excel"
+          class="glass-input flex-1 text-xs px-3.5 py-2.5 rounded-xl" />
+
+        <button
+          type="button"
+          (click)="executeVoiceCommand()"
+          [disabled]="voiceProcessing() || !voiceTranscript().trim()"
+          class="lg-btn-primary px-4 py-2.5 text-xs font-semibold shrink-0 disabled:opacity-50">
+          {{ voiceProcessing() ? 'Procesando...' : 'Ejecutar' }}
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-bold text-slate-600 dark:text-slate-400">Ejemplos rápidos:</span>
+        @for (example of voiceExamples; track example) {
+          <button
+            type="button"
+            (click)="runVoiceExample(example)"
+            [disabled]="voiceProcessing()"
+            class="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-sky-50 hover:border-sky-400 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600 dark:hover:bg-sky-950/60 transition-colors cursor-pointer">
+            "{{ example }}"
+          </button>
+        }
+      </div>
+
+      @if (voiceError()) {
+        <div class="px-3.5 py-2.5 rounded-xl text-xs bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200">
+          {{ voiceError() }}
+        </div>
+      }
+
+      @if (voiceLastResult(); as res) {
+        <div class="px-4 py-3 rounded-xl bg-emerald-50/90 border border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="space-y-0.5">
+            <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+              {{ res.reportLabel }} · {{ res.dateRangeLabel }}
+              <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200/70 text-emerald-900 dark:bg-emerald-900/70 dark:text-emerald-200">
+                {{ res.action === 'EXPORT_PDF' ? 'PDF' : (res.action === 'EXPORT_XLSX' ? 'Excel' : 'Vista previa') }}
+              </span>
+            </p>
+            <p class="text-xs text-emerald-800 dark:text-emerald-300">{{ res.spokenSummary }}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            @if (voiceSpeaking()) {
+              <button
+                type="button"
+                (click)="stopSpeaking()"
+                class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-700 text-white hover:bg-emerald-800 cursor-pointer">
+                Detener voz
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="speakSummary(res.spokenSummary)"
+                class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white text-emerald-800 border border-emerald-300 hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300 dark:border-emerald-700 cursor-pointer">
+                Repetir resumen
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Tab Estáticos -->
+  @if (activeTab() === 'STATIC') {
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      @for (card of staticCatalog(); track card.type) {
+        <button
+          type="button"
+          (click)="selectStaticCard(card.type)"
+          class="glass-card text-left p-4 transition-all hover:-translate-y-0.5 cursor-pointer"
+          [class.ring-2]="selectedStaticType() === card.type"
+          [class.ring-sky-500]="selectedStaticType() === card.type">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              {{ card.badge }}
+            </span>
+            @if (selectedStaticType() === card.type) {
+              <span class="text-[10px] font-bold text-sky-600 dark:text-sky-400 uppercase">Activo</span>
+            }
+          </div>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ card.title }}</h3>
+          <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">{{ card.description }}</p>
+        </button>
+      }
+    </div>
+
+    <!-- Barra de filtros + límite + selector de columnas estáticos -->
+    <div class="glass-card p-5 space-y-4">
+      <div class="flex flex-wrap items-end gap-3.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Desde</label>
+          <input
+            type="date"
+            [ngModel]="staticDateFrom()"
+            (ngModelChange)="staticDateFrom.set($event)"
+            class="glass-input text-xs px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Hasta</label>
+          <input
+            type="date"
+            [ngModel]="staticDateTo()"
+            (ngModelChange)="staticDateTo.set($event)"
+            class="glass-input text-xs px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Estado / Tipo</label>
+          <select
+            [ngModel]="staticStatus()"
+            (ngModelChange)="staticStatus.set($event)"
+            class="glass-input text-xs px-3 py-2 rounded-xl min-w-[170px]">
+            @for (st of activeStaticCard().statuses; track st.value) {
+              <option [value]="st.value">{{ st.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Cantidad de registros</label>
+          <select
+            [ngModel]="staticRowLimit()"
+            (ngModelChange)="onStaticLimitChange($event)"
+            class="glass-input text-xs px-3 py-2 rounded-xl min-w-[140px]">
+            @for (opt of rowLimitOptions; track opt.label) {
+              <option [ngValue]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex items-center gap-2 ml-auto">
+          <button
+            type="button"
+            (click)="runStaticReport(true)"
+            [disabled]="loading()"
+            class="lg-btn-primary px-4 py-2 text-xs font-semibold">
+            {{ loading() ? 'Generando...' : 'Generar reporte' }}
+          </button>
+        </div>
+      </div>
+
+      @if (staticAvailableCols().length > 0) {
+        <div class="pt-3 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase">
+              Columnas visibles ({{ staticSelectedCols().length }} de {{ staticAvailableCols().length }})
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" (click)="selectEssentialStaticColumns()" class="text-[11px] font-semibold text-sky-700 dark:text-sky-400 hover:underline">
+                Esenciales
+              </button>
+              <span class="text-slate-300 dark:text-slate-600">|</span>
+              <button type="button" (click)="selectAllStaticColumns()" class="text-[11px] font-semibold text-sky-700 dark:text-sky-400 hover:underline">
+                Todas
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            @for (col of staticAvailableCols(); track col.key) {
+              <button
+                type="button"
+                (click)="toggleStaticColumn(col.key)"
+                class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer"
+                [class.bg-sky-700]="staticSelectedCols().includes(col.key)"
+                [class.text-white]="staticSelectedCols().includes(col.key)"
+                [class.border-sky-700]="staticSelectedCols().includes(col.key)"
+                [class.bg-white]="!staticSelectedCols().includes(col.key)"
+                [class.dark:bg-slate-800]="!staticSelectedCols().includes(col.key)"
+                [class.text-slate-700]="!staticSelectedCols().includes(col.key)"
+                [class.dark:text-slate-300]="!staticSelectedCols().includes(col.key)"
+                [class.border-slate-300]="!staticSelectedCols().includes(col.key)"
+                [class.dark:border-slate-600]="!staticSelectedCols().includes(col.key)">
+                {{ staticSelectedCols().includes(col.key) ? '✓ ' : '' }}{{ col.label }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Tab Dinámicos -->
+  @if (activeTab() === 'DYNAMIC') {
+    <div class="glass-card p-6 space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Fuente de datos</label>
+          <select
+            [ngModel]="dynEntity()"
+            (ngModelChange)="onDynEntityChange($event)"
+            class="glass-input w-full text-xs px-3 py-2 rounded-xl">
+            @for (ent of metadata()?.entities || []; track ent.key) {
+              <option [value]="ent.key">{{ ent.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Agrupar por</label>
+          <select
+            [ngModel]="dynGroupBy()"
+            (ngModelChange)="dynGroupBy.set($event)"
+            class="glass-input w-full text-xs px-3 py-2 rounded-xl">
+            @for (opt of metadata()?.groupByOptions || []; track opt.key) {
+              @if (!activeEntityDef() || activeEntityDef()!.supportedGroupBy.includes(opt.key)) {
+                <option [value]="opt.key">{{ opt.label }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Desde</label>
+          <input
+            type="date"
+            [ngModel]="dynDateFrom()"
+            (ngModelChange)="dynDateFrom.set($event)"
+            class="glass-input w-full text-xs px-3 py-2 rounded-xl" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Hasta</label>
+          <input
+            type="date"
+            [ngModel]="dynDateTo()"
+            (ngModelChange)="dynDateTo.set($event)"
+            class="glass-input w-full text-xs px-3 py-2 rounded-xl" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Estado</label>
+          <select
+            [ngModel]="dynStatus()"
+            (ngModelChange)="dynStatus.set($event)"
+            class="glass-input w-full text-xs px-3 py-2 rounded-xl">
+            <option value="ALL">Todos</option>
+            @for (st of activeEntityDef()?.statusOptions || []; track st) {
+              <option [value]="st">{{ translateStatusOption(st) }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">Registros</label>
+          <select
+            [ngModel]="dynRowLimit()"
+            (ngModelChange)="onDynLimitChange($event)"
+            class="glass-input w-full text-xs px-3 py-2 rounded-xl">
+            @for (opt of rowLimitOptions; track opt.label) {
+              <option [ngValue]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Variables / Columnas -->
+      @if (activeEntityDef(); as ent) {
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase">
+              Columnas visibles ({{ dynColumns().length }} de {{ ent.columns.length }})
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" (click)="selectEssentialDynColumns()" class="text-[11px] font-semibold text-sky-700 dark:text-sky-400 hover:underline">
+                Esenciales
+              </button>
+              <span class="text-slate-300 dark:text-slate-600">|</span>
+              <button type="button" (click)="selectAllDynColumns()" class="text-[11px] font-semibold text-sky-700 dark:text-sky-400 hover:underline">
+                Todas
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            @for (col of ent.columns; track col.key) {
+              <button
+                type="button"
+                (click)="toggleDynColumn(col.key)"
+                class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer"
+                [class.bg-sky-700]="dynColumns().includes(col.key)"
+                [class.text-white]="dynColumns().includes(col.key)"
+                [class.border-sky-700]="dynColumns().includes(col.key)"
+                [class.bg-white]="!dynColumns().includes(col.key)"
+                [class.dark:bg-slate-800]="!dynColumns().includes(col.key)"
+                [class.text-slate-700]="!dynColumns().includes(col.key)"
+                [class.dark:text-slate-300]="!dynColumns().includes(col.key)"
+                [class.border-slate-300]="!dynColumns().includes(col.key)"
+                [class.dark:border-slate-600]="!dynColumns().includes(col.key)">
+                {{ dynColumns().includes(col.key) ? '✓ ' : '' }}{{ col.label }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+        <input
+          type="text"
+          [ngModel]="dynSearch()"
+          (ngModelChange)="dynSearch.set($event)"
+          placeholder="Filtrar por código, nombre, cliente o proveedor..."
+          class="glass-input text-xs px-3 py-2 rounded-xl w-full sm:w-80" />
+        <button
+          type="button"
+          (click)="runDynamicReport()"
+          [disabled]="loading()"
+          class="lg-btn-primary px-5 py-2.5 text-xs font-semibold">
+          {{ loading() ? 'Ejecutando...' : 'Generar reporte dinámico' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (errorMsg()) {
+    <div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-200">
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- Resultados del Reporte -->
+  @if (preview(); as r) {
+    <div class="space-y-5">
+      <!-- Encabezado y Acciones de Exportación -->
+      <div class="glass-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ r.title }}</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ r.subtitle }} · Generado: {{ r.generatedAt }}</p>
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            @for (f of filterEntries(); track f[0]) {
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                {{ f[0] }}: {{ f[1] }}
+              </span>
+            }
+          </div>
+          @if (r.truncated && r.truncationNotice) {
+            <p class="mt-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+              Aviso: {{ r.truncationNotice }}
+            </p>
+          }
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            (click)="exportCurrent('pdf')"
+            [disabled]="exporting() !== null"
+            class="lg-btn-secondary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <span>{{ exporting() === 'pdf' ? 'Exportando...' : 'Exportar PDF' }}</span>
+          </button>
+          <button
+            type="button"
+            (click)="exportCurrent('xlsx')"
+            [disabled]="exporting() !== null"
+            class="lg-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <span>{{ exporting() === 'xlsx' ? 'Exportando...' : 'Exportar Excel (.xlsx)' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @for (k of r.kpis; track k.label) {
+          <div class="glass-card p-5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ k.label }}</span>
+            <div class="text-xl sm:text-2xl font-extrabold mt-1 tabular-nums" [ngClass]="kpiToneClass(k.tone)">{{ k.value }}</div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ k.hint }}</p>
+          </div>
+        }
+      </div>
+
+      <!-- Gráfico Interactivo -->
+      <div class="glass-card p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Visualización Interactiva</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Cambia el tipo de gráfico para analizar las series generadas</p>
+          </div>
+          <div class="glass-segmented">
+            <button type="button" (click)="chartTypeOverride.set('bar')" [class.glass-segment-active]="chartTypeOverride() === 'bar'" class="glass-segment px-3 py-1 text-xs">Barras</button>
+            <button type="button" (click)="chartTypeOverride.set('line')" [class.glass-segment-active]="chartTypeOverride() === 'line'" class="glass-segment px-3 py-1 text-xs">Líneas</button>
+            <button type="button" (click)="chartTypeOverride.set('doughnut')" [class.glass-segment-active]="chartTypeOverride() === 'doughnut'" class="glass-segment px-3 py-1 text-xs">Dona</button>
+          </div>
+        </div>
+        @if (r.chart.labels.length > 0) {
+          <app-reports-chart [chartData]="r.chart" [chartType]="chartTypeOverride()"></app-reports-chart>
+        } @else {
+          <div class="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+            Sin datos suficientes para graficar en el rango seleccionado.
+          </div>
+        }
+      </div>
+
+      <!-- Tabla Detallada -->
+      <div class="glass-card overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tabla Detallada</h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">
+            {{ r.rows.length }}{{ r.totalRecordsMatched && r.totalRecordsMatched > r.rows.length ? (' / ' + r.totalRecordsMatched) : '' }} registros
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="glass-table w-full text-left text-xs">
+            <thead>
+              <tr>
+                @for (h of r.headers; track h; let ci = $index) {
+                  <th class="px-4 py-3 font-bold uppercase tracking-wider whitespace-nowrap" [class.text-right]="isNumericCol(ci)">{{ h }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of r.rows; track $index) {
+                <tr>
+                  @for (cell of row; track $index; let ci = $index) {
+                    <td class="px-4 py-2.5 whitespace-nowrap tabular-nums" [class.text-right]="isNumericCol(ci)">{{ cell }}</td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="r.headers.length" class="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
+                    No se encontraron registros para los filtros seleccionados.
+                  </td>
+                </tr>
+              }
+            </tbody>
+            @if (r.totalsRow.length > 0) {
+              <tfoot>
+                <tr class="font-bold bg-slate-100/90 dark:bg-slate-800/90 text-slate-900 dark:text-white">
+                  @for (t of r.totalsRow; track $index; let ci = $index) {
+                    <td class="px-4 py-3 whitespace-nowrap tabular-nums" [class.text-right]="isNumericCol(ci)">{{ t }}</td>
+                  }
+                </tr>
+              </tfoot>
+            }
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+</div>

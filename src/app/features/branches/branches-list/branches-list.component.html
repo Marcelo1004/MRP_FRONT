@@ -1,0 +1,444 @@
+<div class="space-y-6 page-enter">
+
+ <!-- ── Header ─────────────────────────────────────────────────── -->
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card p-6 rounded-xl ">
+ <div class="flex items-center gap-3">
+ <div class="w-10 h-10 rounded-lg bg-sky-50 flex items-center justify-center text-sky-800 border border-sky-200">
+ <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+ </svg>
+ </div>
+ <div>
+ <h1 class="text-xl font-bold text-slate-900 tracking-tight">Sucursales y Almacenes</h1>
+ <p class="text-xs text-slate-500 mt-0.5">Estructura física de la organización: sedes y sus almacenes asociados</p>
+ </div>
+ </div>
+
+ @if (activeTab() === 'branches') {
+ <div class="flex items-center gap-3">
+ @if (branchUsage(); as u) {
+ @if (isAtLimit(u)) {
+ <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+ <svg class="w-4 h-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+ </svg>
+ <span>Límite del plan alcanzado · {{ usageLabel(u) }} sucursales</span>
+ <a routerLink="/organization" class="font-semibold underline text-sky-800 hover:text-sky-900 ml-1">Cambiar de plan</a>
+ </div>
+ } @else {
+ <span class="text-xs text-slate-500">Sucursales: <b>{{ usageLabel(u) }}</b></span>
+ }
+ }
+ @if (auth.canWrite('BRANCHES')) {
+ <button
+ id="branch-create-btn"
+ type="button"
+ (click)="openCreateBranch()"
+ [disabled]="isAtLimit(branchUsage())"
+ [title]="isAtLimit(branchUsage()) ? 'Ha alcanzado el límite de sucursales de su plan' : 'Registrar nueva sucursal'"
+ class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-800 hover:bg-sky-700 rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-sky-800/30 focus:outline-none disabled:cursor-not-allowed">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Nueva Sucursal
+ </button>
+ }
+ </div>
+ } @else {
+ <div class="flex items-center gap-3">
+ @if (warehouseUsage(); as u) {
+ @if (isAtLimit(u)) {
+ <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+ <svg class="w-4 h-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+ </svg>
+ <span>Límite del plan alcanzado · {{ usageLabel(u) }} almacenes</span>
+ <a routerLink="/organization" class="font-semibold underline text-sky-800 hover:text-sky-900 ml-1">Cambiar de plan</a>
+ </div>
+ } @else {
+ <span class="text-xs text-slate-500">Almacenes: <b>{{ usageLabel(u) }}</b></span>
+ }
+ }
+ @if (auth.canWrite('WAREHOUSES')) {
+ <button
+ id="warehouse-create-btn"
+ type="button"
+ (click)="openCreateWarehouse()"
+ [disabled]="isAtLimit(warehouseUsage()) || activeBranches().length === 0"
+ [title]="isAtLimit(warehouseUsage()) ? 'Ha alcanzado el límite de almacenes de su plan' : (activeBranches().length === 0 ? 'Registre primero una sucursal activa' : 'Registrar nuevo almacén')"
+ class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-800 hover:bg-sky-700 rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-sky-800/30 focus:outline-none disabled:cursor-not-allowed">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+ </svg>
+ Nuevo Almacén
+ </button>
+ }
+ </div>
+ }
+ </div>
+
+ <!-- ── Tabs ───────────────────────────────────────────────────── -->
+ <div class="flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-900/80 rounded-xl w-fit border border-slate-200/80 dark:border-slate-800 shadow-xs">
+ <button
+ id="tab-branches"
+ type="button"
+ (click)="switchTab('branches')"
+ class="px-4 py-2 text-xs font-bold rounded-lg transition-all"
+ [class.glass-segment-active]="activeTab() === 'branches'"
+ [class.dark:bg-slate-800]="activeTab() === 'branches'"
+ [class.shadow-xs]="activeTab() === 'branches'"
+ [class.text-sky-800]="activeTab() === 'branches'"
+ [class.dark:text-sky-300]="activeTab() === 'branches'"
+ [class.text-slate-700]="activeTab() !== 'branches'"
+ [class.dark:text-slate-400]="activeTab() !== 'branches'"
+ [class.hover:text-slate-900]="activeTab() !== 'branches'"
+ [class.dark:hover:text-slate-200]="activeTab() !== 'branches'">
+ Sucursales ({{ branches().length }})
+ </button>
+ <button
+ id="tab-warehouses"
+ type="button"
+ (click)="switchTab('warehouses')"
+ class="px-4 py-2 text-xs font-bold rounded-lg transition-all"
+ [class.glass-segment-active]="activeTab() === 'warehouses'"
+ [class.dark:bg-slate-800]="activeTab() === 'warehouses'"
+ [class.shadow-xs]="activeTab() === 'warehouses'"
+ [class.text-sky-800]="activeTab() === 'warehouses'"
+ [class.dark:text-sky-300]="activeTab() === 'warehouses'"
+ [class.text-slate-700]="activeTab() !== 'warehouses'"
+ [class.dark:text-slate-400]="activeTab() !== 'warehouses'"
+ [class.hover:text-slate-900]="activeTab() !== 'warehouses'"
+ [class.dark:hover:text-slate-200]="activeTab() !== 'warehouses'">
+ Almacenes ({{ warehouses().length }})
+ </button>
+ </div>
+
+ @if (actionMessage()) {
+ <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2.5 shadow-sm">
+ <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ <span>{{ actionMessage() }}</span>
+ </div>
+ }
+
+ @if (error()) {
+ <div class="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-3">
+ <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+ </svg>
+ <span>{{ error() }}</span>
+ </div>
+ }
+
+ <!-- ── Table Card ─────────────────────────────────────────────── -->
+ <div class="glass-card rounded-2xl overflow-hidden">
+ @if (loading()) {
+ <div class="p-12 text-center text-slate-400">
+ <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-slate-200 border-t-sky-800 mb-3"></div>
+ <p class="text-sm font-medium">Cargando...</p>
+ </div>
+ } @else if (activeTab() === 'branches') {
+
+ @if (branches().length === 0) {
+ <div class="p-12 text-center text-sm text-slate-500">No hay sucursales registradas.</div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-left border-collapse text-xs">
+ <thead>
+ <tr class=" border-b text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+ <th class="px-5 py-3.5">Código</th>
+ <th class="px-5 py-3.5">Nombre</th>
+ <th class="px-5 py-3.5">Dirección</th>
+ <th class="px-5 py-3.5 text-center">Almacenes</th>
+ <th class="px-5 py-3.5">Estado</th>
+ <th class="px-5 py-3.5 text-right">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (b of branches(); track b.id) {
+ <tr class="hover: transition-colors">
+ <td class="px-5 py-3.5 font-mono font-semibold text-slate-800">{{ b.code }}</td>
+ <td class="px-5 py-3.5 font-medium text-slate-900">{{ b.name }}</td>
+ <td class="px-5 py-3.5 text-slate-500">{{ b.address || '—' }}</td>
+ <td class="px-5 py-3.5 text-center">
+ @if (warehouseCountByBranch().get(b.id); as c) {
+ <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-medium" [title]="c.active + ' activos de ' + c.total">
+ {{ c.active }} / {{ c.total }}
+ </span>
+ } @else {
+ <span class="text-slate-400">0</span>
+ }
+ </td>
+ <td class="px-5 py-3.5">
+ @if (b.isActive) {
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+ <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Activa
+ </span>
+ } @else {
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+ <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactiva
+ </span>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-right">
+ @if (auth.canWrite('BRANCHES')) {
+ <div class="inline-flex items-center gap-1.5">
+ <button type="button" (click)="openEditBranch(b)" title="Editar sucursal"
+ class="table-action-btn table-action-edit">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+ </svg>
+ </button>
+ <button type="button" (click)="onToggleBranch(b)" [title]="b.isActive ? 'Desactivar sucursal' : 'Activar sucursal'"
+ class="table-action-btn"
+ [class.table-action-deactivate]="b.isActive"
+ [class.table-action-activate]="!b.isActive">
+ @if (b.isActive) {
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+ </svg>
+ } @else {
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ }
+ </button>
+ </div>
+ } @else {
+ <span class="text-xs text-slate-400 italic">Solo lectura</span>
+ }
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ <p class="px-5 py-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 glass-subcard/50 dark:bg-slate-900/40">
+ Una sucursal con almacenes activos no puede desactivarse. Desactive primero sus almacenes.
+ </p>
+ }
+
+ } @else {
+
+ @if (warehouses().length === 0) {
+ <div class="p-12 text-center text-sm text-slate-500">No hay almacenes registrados.</div>
+ } @else {
+ <div class="overflow-x-auto">
+ <table class="glass-table w-full text-left border-collapse text-xs">
+ <thead>
+ <tr class=" border-b text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+ <th class="px-5 py-3.5">Código</th>
+ <th class="px-5 py-3.5">Nombre</th>
+ <th class="px-5 py-3.5">Sucursal</th>
+ <th class="px-5 py-3.5">Dirección</th>
+ <th class="px-5 py-3.5">Estado</th>
+ <th class="px-5 py-3.5 text-right">Acciones</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-slate-100">
+ @for (w of warehouses(); track w.id) {
+ <tr class="hover: transition-colors">
+ <td class="px-5 py-3.5 font-mono font-semibold text-slate-800">{{ w.code }}</td>
+ <td class="px-5 py-3.5 font-medium text-slate-900">{{ w.name }}</td>
+ <td class="px-5 py-3.5">
+ @if (w.branch) {
+ <span class="text-slate-800">{{ w.branch.name }}</span>
+ <span class="text-slate-400 font-mono text-[11px] ml-1">{{ w.branch.code }}</span>
+ } @else {
+ <span class="text-amber-600">Sin sucursal</span>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-slate-500">{{ w.address || '—' }}</td>
+ <td class="px-5 py-3.5">
+ @if (w.isActive) {
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+ <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Activo
+ </span>
+ } @else {
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+ <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactivo
+ </span>
+ }
+ </td>
+ <td class="px-5 py-3.5 text-right">
+ @if (auth.canWrite('WAREHOUSES')) {
+ <div class="inline-flex items-center gap-1.5">
+ <button type="button" (click)="openEditWarehouse(w)" title="Editar almacén"
+ class="table-action-btn table-action-edit">
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+ </svg>
+ </button>
+ <button type="button" (click)="onToggleWarehouse(w)" [title]="w.isActive ? 'Desactivar almacén' : 'Activar almacén'"
+ class="table-action-btn"
+ [class.table-action-deactivate]="w.isActive"
+ [class.table-action-activate]="!w.isActive">
+ @if (w.isActive) {
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+ </svg>
+ } @else {
+ <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+ </svg>
+ }
+ </button>
+ </div>
+ } @else {
+ <span class="text-xs text-slate-400 italic">Solo lectura</span>
+ }
+ </td>
+ </tr>
+ }
+ </tbody>
+ </table>
+ </div>
+ }
+ }
+ </div>
+
+ <!-- ── MODAL: Sucursal ────────────────────────────────────────── -->
+ @if (isBranchModalOpen()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 " (click)="closeBranchModal()">
+ <div class="glass-modal modal-enter rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150" (click)="$event.stopPropagation()">
+ <div class="flex items-center justify-between px-6 py-4 dark:border-slate-800 glass-subcard dark:bg-slate-900/40">
+ <h2 class="text-base font-bold text-slate-900">{{ editingBranchId() ? 'Editar Sucursal' : 'Nueva Sucursal' }}</h2>
+ <button type="button" (click)="closeBranchModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <form [formGroup]="branchForm" (ngSubmit)="onSaveBranch()" class="p-6 space-y-4">
+ @if (branchFormError()) {
+ <div class="p-3 text-xs bg-red-50 border border-red-200 text-red-700 rounded-lg">{{ branchFormError() }}</div>
+ }
+
+ <div>
+ <label for="branch-code" class="block text-xs font-semibold text-slate-700 mb-1">Código *</label>
+ <input id="branch-code" type="text" formControlName="code" placeholder="Ej. SUC-NORTE"
+ class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 transition-colors"
+ [class.border-red-400]="isInvalid(branchForm, 'code')" />
+ @if (isInvalid(branchForm, 'code')) {
+ <p class="text-[11px] text-red-600 mt-1">El código es obligatorio (máx. 50 caracteres).</p>
+ }
+ </div>
+
+ <div>
+ <label for="branch-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre *</label>
+ <input id="branch-name" type="text" formControlName="name" placeholder="Ej. Sucursal Norte"
+ class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 transition-colors"
+ [class.border-red-400]="isInvalid(branchForm, 'name')" />
+ @if (isInvalid(branchForm, 'name')) {
+ <p class="text-[11px] text-red-600 mt-1">El nombre es obligatorio (máx. 150 caracteres).</p>
+ }
+ </div>
+
+ <div>
+ <label for="branch-address" class="block text-xs font-semibold text-slate-700 mb-1">Dirección</label>
+ <input id="branch-address" type="text" formControlName="address" placeholder="Ej. Av. Principal #123"
+ class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 transition-colors" />
+ </div>
+
+ <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+ <button type="button" (click)="closeBranchModal()"
+ class="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 dark:bg-slate-800 lg-btn-secondary dark:border-slate-700 dark:hover:bg-slate-700 rounded-lg transition-colors">Cancelar</button>
+ <button id="branch-save-btn" type="submit" [disabled]="submittingBranch()"
+ class="px-4 py-2 text-xs font-medium text-white bg-sky-800 hover:bg-sky-700 rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50">
+ @if (submittingBranch()) {
+ <div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+ <span>Guardando...</span>
+ } @else {
+ <span>{{ editingBranchId() ? 'Actualizar' : 'Registrar' }}</span>
+ }
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ }
+
+ <!-- ── MODAL: Almacén ─────────────────────────────────────────── -->
+ @if (isWarehouseModalOpen()) {
+ <div class="fixed inset-0 lg-backdrop z-[80] flex items-center justify-center p-4 " (click)="closeWarehouseModal()">
+ <div class="glass-modal modal-enter rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150" (click)="$event.stopPropagation()">
+ <div class="flex items-center justify-between px-6 py-4 dark:border-slate-800 glass-subcard dark:bg-slate-900/40">
+ <h2 class="text-base font-bold text-slate-900">{{ editingWarehouse() ? 'Editar Almacén' : 'Nuevo Almacén' }}</h2>
+ <button type="button" (click)="closeWarehouseModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors">
+ <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+
+ <form [formGroup]="warehouseForm" (ngSubmit)="onSaveWarehouse()" class="p-6 space-y-4">
+ @if (warehouseFormError()) {
+ <div class="p-3 text-xs bg-red-50 border border-red-200 text-red-700 rounded-lg">{{ warehouseFormError() }}</div>
+ }
+
+ <div>
+ <label for="warehouse-branch" class="block text-xs font-semibold text-slate-700 mb-1">Sucursal *</label>
+ <select id="warehouse-branch" formControlName="branchId"
+ class="w-full text-xs px-3 py-2 border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 transition-colors"
+ [class.border-red-400]="isInvalid(warehouseForm, 'branchId')">
+ <option [ngValue]="null" disabled>Seleccione una sucursal</option>
+ @for (b of selectableBranches(); track b.id) {
+ <option [ngValue]="b.id">{{ b.name }} ({{ b.code }}){{ b.isActive ? '' : ' — inactiva' }}</option>
+ }
+ </select>
+ @if (isInvalid(warehouseForm, 'branchId')) {
+ <p class="text-[11px] text-red-600 mt-1">Debe seleccionar una sucursal.</p>
+ }
+ </div>
+
+ <div>
+ <label for="warehouse-code" class="block text-xs font-semibold text-slate-700 mb-1">Código *</label>
+ <input id="warehouse-code" type="text" formControlName="code" placeholder="Ej. ALM-NORTE"
+ class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase focus:outline-none focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 transition-colors"
+ [class.border-red-400]="isInvalid(warehouseForm, 'code')" />
+ @if (isInvalid(warehouseForm, 'code')) {
+ <p class="text-[11px] text-red-600 mt-1">El código es obligatorio (máx. 50 caracteres).</p>
+ }
+ </div>
+
+ <div>
+ <label for="warehouse-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre *</label>
+ <input id="warehouse-name" type="text" formControlName="name" placeholder="Ej. Almacén Norte"
+ class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 transition-colors"
+ [class.border-red-400]="isInvalid(warehouseForm, 'name')" />
+ @if (isInvalid(warehouseForm, 'name')) {
+ <p class="text-[11px] text-red-600 mt-1">El nombre es obligatorio (máx. 150 caracteres).</p>
+ }
+ </div>
+
+ <div>
+ <label for="warehouse-address" class="block text-xs font-semibold text-slate-700 mb-1">Dirección *</label>
+ <input id="warehouse-address" type="text" formControlName="address" placeholder="Ej. Parque Industrial, Galpón 4"
+ class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-800/20 focus:border-sky-800 transition-colors"
+ [class.border-red-400]="isInvalid(warehouseForm, 'address')" />
+ @if (isInvalid(warehouseForm, 'address')) {
+ <p class="text-[11px] text-red-600 mt-1">La dirección es obligatoria.</p>
+ }
+ </div>
+
+ <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+ <button type="button" (click)="closeWarehouseModal()"
+ class="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 dark:bg-slate-800 lg-btn-secondary dark:border-slate-700 dark:hover:bg-slate-700 rounded-lg transition-colors">Cancelar</button>
+ <button id="warehouse-save-btn" type="submit" [disabled]="submittingWarehouse()"
+ class="px-4 py-2 text-xs font-medium text-white bg-sky-800 hover:bg-sky-700 rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50">
+ @if (submittingWarehouse()) {
+ <div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+ <span>Guardando...</span>
+ } @else {
+ <span>{{ editingWarehouse() ? 'Actualizar' : 'Registrar' }}</span>
+ }
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ }
+</div>
