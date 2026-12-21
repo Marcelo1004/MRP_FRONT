@@ -21,8 +21,10 @@ const outPath = path.join(root, 'src', 'environments', 'environment.generated.ts
 // Whitelist: unicas claves que pueden exponerse al cliente.
 const PUBLIC_KEYS = ['API_URL', 'APP_NAME'];
 
+const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+
 const DEFAULTS = {
-  API_URL: 'http://localhost:8080/api/v1',
+  API_URL: isProd ? '/api/v1' : 'http://localhost:8080/api/v1',
   APP_NAME: 'MRP System',
 };
 
@@ -32,12 +34,14 @@ function loadEnv(file) {
   return true;
 }
 
-const usedEnv = loadEnv(envPath);
-if (!usedEnv) {
-  const usedExample = loadEnv(examplePath);
-  console.warn(
-    `[generate-env] ${usedExample ? '.env' : '.env y .env.example'} no encontrado; usando valores por defecto.`
-  );
+if (!isProd) {
+  const usedEnv = loadEnv(envPath);
+  if (!usedEnv) {
+    const usedExample = loadEnv(examplePath);
+    console.warn(
+      `[generate-env] ${usedExample ? '.env' : '.env y .env.example'} no encontrado; usando valores por defecto.`
+    );
+  }
 }
 
 const pick = (key) => {
@@ -49,8 +53,6 @@ const apiUrl = pick('API_URL');
 const appName = pick('APP_NAME');
 
 const escape = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-
-const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 
 const content = `// ============================================================================
 // ARCHIVO GENERADO AUTOMATICAMENTE por scripts/generate-env.mjs

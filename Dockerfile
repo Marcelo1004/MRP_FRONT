@@ -12,7 +12,8 @@ RUN npm ci
 
 # Copiar código fuente y compilar bundle para producción
 COPY . .
-ENV API_URL=/api/v1
+ARG API_URL=/api/v1
+ENV API_URL=$API_URL
 ENV NODE_ENV=production
 RUN npm run build
 
